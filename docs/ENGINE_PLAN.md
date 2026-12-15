@@ -101,32 +101,36 @@ tests; README updated.)*
 free-chlorine target is tested at several stabilizer levels. *(Done: 125
 tests.)*
 
-### M4 — Treatment planner design (Dec 29 – Jan 1)
+### M4 — Treatment planner design ✅ (Dec 15)
 
-Design before code. Write `docs/decisions/0002-treatment-planner.md` covering:
+Design before code. Drafted in `docs/decisions/0001-treatment-planner.md`, covering:
 
-- [ ] **Order of steps.** Which reading gets fixed first and why (alkalinity
+- [x] **Order of steps.** Which reading gets fixed first and why (alkalinity
       before pH, because changing one moves the other; chlorine last).
-- [ ] **Conflicts.** Readings that pull against each other, such as pH high
+- [x] **Conflicts.** Readings that pull against each other, such as pH high
       with alkalinity low, and how the plan resolves them.
-- [ ] **Staging.** The most to add at once for each product, and the wait
+- [x] **Staging.** The most to add at once for each product, and the wait
       before the next step or a retest.
-- [ ] **Safety rules** the planner enforces, not just displays: acid and
+- [x] **Safety rules** the planner enforces, not just displays: acid and
       chlorine never in the same step, a minimum wait between them, no step
       that raises calcium while the LSI is already high.
-- [ ] **What the plan looks like as data:** steps, each with a product,
+- [x] **What the plan looks like as data:** steps, each with a product,
       amount, wait, reason and an optional warning.
-- [ ] **When to stop and say "call a pro"** (green pool, readings too far
+- [x] **When to stop and say "call a pro"** (green pool, readings too far
       off to fix safely, high stabilizer that needs a big drain). This is where
       the app's service request appears later, so the planner must say why.
 
 **Done when:** the decision record is written and the worked examples in it
 (at least five real-looking tests) give the steps you would actually do at a
-pool.
+pool. *(Written with five examples and reviewed against field experience;
+see its *Field review* section.)*
 
 ### M5 — Treatment planner (Jan 2 – 8)
 
-- [ ] `planTreatment(pool, test, products)` builds the plan from M4's design.
+- [ ] **pH after adding alkalinity:** a forward model for baking soda's
+      effect on pH, which the planner needs to simulate the water step by
+      step (decision record, Decision 1).
+- [ ] `planTreatment(...)` builds the plan from M4's design.
 - [ ] **Measurable amounts:** every amount is rounded to something you can
       measure at a pool (a quarter cup, an ounce, a tenth of a pound) and
       shown in a sensible unit (fl oz under a quart, then quarts and gallons).
