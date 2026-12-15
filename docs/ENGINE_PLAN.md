@@ -80,24 +80,26 @@ the package README (see *Outside checks* below).
 figure, and the package README's API and reference tables list it. *(Done: 85
 tests; README updated.)*
 
-### M3 — Target ranges (Dec 22 – 28)
+### M3 — Target ranges ✅ (Dec 15)
 
-- [ ] `targetsFor(pool)` returns a range for each reading, from the pool's
-      **surface** (plaster, vinyl, fiberglass) and **sanitizer** (chlorine,
-      salt):
-  - pH, total alkalinity, calcium hardness, stabilizer, salt
-  - **free chlorine as a function of stabilizer,** not a fixed number.
-    Chlorine is weaker the more stabilizer is in the water, so the minimum
-    and the target both scale with the stabilizer reading.
-  - an LSI band (slightly negative is fine for vinyl, plaster wants ≥ 0)
-- [ ] `assessTest(pool, test)` labels each reading **low, OK or high**, with
-      how far off, plus a short reason the app can show.
-- [ ] Ranges cite where they come from (the residential water-quality
-      standard, ANSI/APSP/ICC-11, and the surface makers' guidance) in a
-      comment beside each number.
+- [x] `targetsFor(pool, cya?)` returns an acceptable and an ideal band for
+      each reading, from the pool's **surface** (plaster, vinyl, fiberglass)
+      and **sanitizer** (chlorine, salt):
+  - pH, total alkalinity, calcium hardness, stabilizer, salt (the cell's own
+    range when given)
+  - **free chlorine as a share of stabilizer** (minimum 7.5%, ideal up to
+    15%, shock 40%), with floors for a pool with little stabilizer
+  - a water-balance band: ±0.3 for plaster, ±0.5 for vinyl and fiberglass
+- [x] `assessTest(pool, test)` labels each reading **low, OK or high**, how
+      far off, whether it's in the ideal band, and a one-line message.
+- [x] Each number cites its source in a comment, and the package README has
+      a table of them. ANSI/APSP/ICC-11 is a public-pool standard, so it
+      supplies the outer limits; the ideal bands come from homeowner
+      guidance.
 
 **Done when:** every combination of surface and sanitizer has a test, and the
-free-chlorine target is tested at several stabilizer levels.
+free-chlorine target is tested at several stabilizer levels. *(Done: 125
+tests.)*
 
 ### M4 — Treatment planner design (Dec 29 – Jan 1)
 
@@ -157,7 +159,7 @@ matches what pool people already trust. Record each in the package README:
 |---|---|---|
 | Five acid cases | Pool Math (free app) | Not done |
 | Chlorine, baking soda, calcium, stabilizer | Product labels | Done (reference tests) |
-| Target ranges | ANSI/APSP/ICC-11 | M3 |
+| Target ranges | ANSI/APSP/ICC-11 limits, pool-trade ideals | Done (cited in the package README) |
 | Full plans for five tests | What you'd do at the pool, from experience | M4 |
 
 A difference is not automatically a bug. Find out why, and write down which

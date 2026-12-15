@@ -6,3 +6,4 @@ export * from "./acid.js";
 export { CARBONIC_PK1, CARBONIC_PK2, WATER_PKW, type PhChangeRequest } from "./carbonate.js";
 export * from "./base.js";
 export * from "./dilution.js";
+export * from "./ranges.js";

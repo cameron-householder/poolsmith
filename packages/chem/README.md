@@ -14,6 +14,8 @@ Every dose is worked out from the chemistry (ppm is mg/L, scaled by molar masses
 | Acid | `acidToLowerPh` and `acidToLowerAlkalinity` with `ACID_PRODUCTS`: muriatic 31.45% and 14.5%, dry acid. Lowering pH models the water's carbonate and cyanurate buffering, so the dose depends on alkalinity and stabilizer, not just the pH drop |
 | Raise pH | `sodaAshToRaisePh`: same carbonate model as acid, and reports the alkalinity the soda ash adds |
 | Partial drain | `partialDrain`, `afterDrain`: how much water to replace to bring stabilizer, calcium, salt or TDS down, allowing for what the fill water already carries, and how many inches that lowers the level |
+| Target ranges | `targetsFor(pool, cya?)`: acceptable and ideal bands for every reading, by surface (plaster, vinyl, fiberglass) and sanitizer (chlorine, salt). Free chlorine scales with stabilizer (`freeChlorineRange`, `shockLevel`) |
+| Assess a test | `assessTest(pool, test)`: each reading low, OK or high, how far off, whether it's ideal, and a one-line message. Adds water balance when pH, alkalinity, calcium and temperature are all there |
 | Water balance | `saturationIndex` (Langelier Saturation Index, corrected for cyanurate alkalinity), `cyanurateAlkalinity` |
 
 ## Example
@@ -63,6 +65,20 @@ balance.status; // "balanced" | "corrosive" | "scaling"
 How the pH model works: while a product mixes in, the dissolved carbon dioxide stays in the water (it leaves over hours, not minutes). So the starting pH and alkalinity fix how much carbon there is. Acid needed is the alkalinity that same water loses at the target pH; soda ash is solved the same way, allowing for the carbon it adds. Stabilizer adds buffering through cyanurate, which the model includes.
 
 How bleach is converted: pool liquid chlorine is sold by trade percent (grams of chlorine per 100 mL), but bleach labels give percent by weight of sodium hypochlorite. Trade percent = weight percent × 0.9525 × specific gravity. When the label doesn't give the specific gravity it is estimated on a straight line from water to a published reference point, which is accurate to a couple of percent.
+
+## Where the ranges come from
+
+| Reading | Acceptable | Ideal | Source |
+|---|---|---|---|
+| pH | 7.2–7.8 | 7.4–7.6 | ANSI/APSP/ICC-11 limits, pool-trade ideal |
+| Alkalinity | 60–180 | 80–120; 60–80 for salt | ANSI-11 limits; salt cells push pH up and lower alkalinity slows that |
+| Calcium | 150–1,000; no floor for vinyl | plaster 250–450, fiberglass 200–400, vinyl 150–300 | ANSI-11 limits; low calcium etches plaster, vinyl has nothing to etch |
+| Stabilizer | 20–100; 30–100 for salt | 30–50; 60–80 for salt | ANSI-11 maximum and ideal; salt pools need more sun protection |
+| Free chlorine | at least 7.5% of stabilizer, up to 40% (shock) | 7.5–15% of stabilizer | chlorine–cyanurate equilibrium (O'Brien, 1974) as pool-trade guidance applies it; floors of 1, 3 and 10 ppm |
+| Salt | the cell's range, default 2,700–3,400 | aim for 3,200 | salt-cell manuals; pass the pool's own cell range when known |
+| Water balance | ±0.3 plaster, ±0.5 vinyl and fiberglass | ±0.3 | plaster etches or scales on either side; heaters corrode below about −0.5 |
+
+ANSI-11 is written for public pools; its limits are used as the outer bounds, and the ideal bands come from homeowner guidance. Fiberglass makers' calcium guidance varies, so the app should point owners to their warranty.
 
 ## Not yet
 
