@@ -57,24 +57,28 @@ From `CLAUDE.md`, repeated here because they decide what "done" means:
 **Still open:** compare five cases against Pool Math and record the results in
 the package README (see *Outside checks* below).
 
-### M2 — Remaining doses (Dec 15 – 21)
+### M2 — Remaining doses ✅ (Dec 15)
 
-- [ ] **Raise pH:** soda ash (sodium carbonate), modeled with the same
+- [x] **Raise pH:** soda ash (sodium carbonate), modeled with the same
       carbonate system as acid, so it reports the alkalinity it adds too.
-      Borax as a second option (raises pH with little alkalinity change).
-- [ ] **Liquid chlorine at any strength:** let the user enter the percent on
-      their jug, so grocery-store bleach (6–8.25%) works as well as pool
-      liquid chlorine (10–12.5%). Same chemical, so it is an extra option on
-      the existing chlorine dose, not a new product. Warn that scented or
-      "splash-less" bleach is not for pools.
-- [ ] **Salt:** pounds of pool salt to reach a target (default 3,200 ppm,
-      configurable for the cell's range). Salt adds to TDS, which the LSI uses.
-- [ ] **Partial drain:** how much water to replace to bring stabilizer or
-      calcium down to a target. This is the only fix for high stabilizer and
-      high calcium, so the planner needs it.
+      The shared model moved to `carbonate.ts`.
+- [x] **Liquid chlorine at any strength:** `liquidChlorine(percent)` for a
+      pool jug, `householdBleach(percent)` for grocery-store bleach. Bleach
+      labels give weight percent of sodium hypochlorite, not trade percent, so
+      it is converted through its density, and it carries a warning that
+      scented or "splash-less" bleach is not for pools.
+- [x] **Salt:** `saltForSalinity`, reporting the TDS it adds. The default
+      target (3,200 ppm) belongs with the other targets in M3.
+- [x] **Partial drain:** `partialDrain` and `afterDrain`, allowing for what
+      the fill water already carries, and inches to lower the water when the
+      surface area is known.
+- **Moved out: borax.** It raises pH by adding borates, which the pH model
+  doesn't include, so modeling it means modeling borates. Listed under
+  *Out of scope* with borates.
 
 **Done when:** every new dose has a hand-worked reference test and a published
-figure, and the package README's API and reference tables list it.
+figure, and the package README's API and reference tables list it. *(Done: 85
+tests; README updated.)*
 
 ### M3 — Target ranges (Dec 22 – 28)
 
@@ -165,8 +169,8 @@ Kept out so the engine finishes on time. Each is a later milestone if users
 ask for it:
 
 - Reading test strips from a photo
-- Metals, phosphates, borates (borates make the acid dose too low; noted in
-  the README)
+- Metals, phosphates, borates (borates make acid and soda ash doses too low;
+  noted in the README), and borax, which adds them
 - Water temperature in the carbonate constants (the LSI already uses it)
 - Metric units (US only)
 - Spas and hot tubs

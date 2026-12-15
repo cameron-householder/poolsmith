@@ -1,33 +1,20 @@
-import { cyanurateAlkalinity } from "./lsi.js";
-import { LITERS_PER_GALLON, MOLAR_MASS, massFromGrams, volumeFromMilliliters, type Mass, type Volume } from "./units.js";
+import {
+  MG_CACO3_PER_MEQ,
+  carbonateAlkalinityPerMoleDic,
+  eqToPpmCaCO3,
+  nonCarbonateAlkalinityEq,
+  startingWater,
+  type PhChangeRequest,
+} from "./carbonate.js";
+import { LITERS_PER_GALLON, massFromGrams, volumeFromMilliliters, type Mass, type Volume } from "./units.js";
 import { assertInRange } from "./validate.js";
 
 /*
- * How much acid lowers pH depends on how strongly the water resists the change, and in a pool
- * that resistance is mostly carbonate alkalinity, plus cyanurate from stabilizer.
- *
- * The model: dissolved inorganic carbon (DIC) stays put while acid is added (CO2 leaves the
- * water over hours, not minutes), so
- *   1. from the starting pH and carbonate alkalinity, work out the DIC;
- *   2. at the target pH, work out the total alkalinity that same DIC and the same stabilizer
- *      would show;
- *   3. the acid needed is the difference, in equivalents (each mole of HCl or NaHSO4
- *      neutralizes one equivalent of alkalinity).
- *
- * Constants are the carbonic acid dissociation constants at 25 °C, corrected for ionic
- * strength with the Davies equation (ionic strength estimated from TDS). pH is treated as
- * hydrogen-ion activity, as a meter or test kit reports it.
- *
- * Not modeled: borates, which add buffering and make this under-estimate the acid needed.
+ * Acid to lower pH or alkalinity. The pH model is in carbonate.ts: the starting readings fix
+ * the dissolved carbon, and the acid needed is the alkalinity that same water loses on the
+ * way down to the target pH. Each mole of HCl or NaHSO4 neutralizes one equivalent.
  */
 
-/** Carbonic acid, 25 °C, thermodynamic. */
-export const CARBONIC_PK1 = 6.35;
-export const CARBONIC_PK2 = 10.33;
-export const WATER_PKW = 14.0;
-
-/** mg of CaCO3 per milliequivalent: converts alkalinity in ppm as CaCO3 to equivalents. */
-const MG_CACO3_PER_MEQ = MOLAR_MASS.CaCO3Equivalent;
 const MOLAR_MASS_HCL = 36.461;
 const MOLAR_MASS_NAHSO4 = 120.06;
 
@@ -74,96 +61,24 @@ export interface AcidDose {
   totalAlkalinityDrop: number;
 }
 
-export interface AcidRequest {
-  poolGallons: number;
-  pH: number;
-  targetPh: number;
-  /** ppm as CaCO3, as a test kit reports it (stabilizer's share included). */
-  totalAlkalinity: number;
-  /** ppm. Defaults to 0. */
-  cyanuricAcid?: number;
-  /** ppm. Defaults to 1,000. */
-  totalDissolvedSolids?: number;
-}
-
-interface Constants {
-  /** Conditional constants for activity-based pH. */
-  k1: number;
-  k2: number;
-  /** Activity coefficient of a singly charged ion. */
-  gamma1: number;
-}
-
-function constantsFor(totalDissolvedSolids: number): Constants {
-  const ionicStrength = 2.5e-5 * totalDissolvedSolids;
-  const root = Math.sqrt(ionicStrength);
-  const logGamma1 = -0.51 * (root / (1 + root) - 0.3 * ionicStrength);
-  const logGamma2 = 4 * logGamma1;
-  return {
-    k1: 10 ** -(CARBONIC_PK1 + logGamma1),
-    k2: 10 ** -(CARBONIC_PK2 - logGamma1 + logGamma2),
-    gamma1: 10 ** logGamma1,
-  };
-}
-
-/** Equivalents of carbonate alkalinity per mole of DIC at this pH. */
-function carbonateAlkalinityPerMoleDic(pH: number, { k1, k2 }: Constants): number {
-  const h = 10 ** -pH;
-  const denominator = h * h + k1 * h + k1 * k2;
-  return (k1 * h + 2 * k1 * k2) / denominator;
-}
-
-/** [OH-] − [H+], in equivalents per liter: water's own small share of alkalinity. */
-function waterAlkalinity(pH: number, { gamma1 }: Constants): number {
-  const hActivity = 10 ** -pH;
-  const hydroxide = 10 ** -WATER_PKW / (hActivity * gamma1);
-  const hydrogen = hActivity / gamma1;
-  return hydroxide - hydrogen;
-}
-
-/** Total alkalinity, equivalents per liter, of water with this DIC and stabilizer at this pH. */
-function totalAlkalinityEq(pH: number, dic: number, cyanuricAcid: number, constants: Constants): number {
-  return (
-    dic * carbonateAlkalinityPerMoleDic(pH, constants) +
-    cyanurateAlkalinity(cyanuricAcid, pH) / MG_CACO3_PER_MEQ / 1000 +
-    waterAlkalinity(pH, constants)
-  );
-}
 
 /** Acid to bring pH down to `targetPh`. */
-export function acidToLowerPh(request: AcidRequest, product: AcidProduct): AcidDose {
-  const { poolGallons, pH, targetPh, totalAlkalinity, cyanuricAcid = 0, totalDissolvedSolids = 1000 } = request;
+export function acidToLowerPh(request: PhChangeRequest, product: AcidProduct): AcidDose {
+  const { constants, cyanuricAcid, totalEq, dic } = startingWater(request, "lower");
+  const { targetPh, totalAlkalinity, poolGallons } = request;
 
-  assertInRange("poolGallons", poolGallons, { min: 0, max: 1_000_000, exclusiveMin: true });
-  assertInRange("pH", pH, { min: 6.8, max: 8.6 });
-  assertInRange("targetPh", targetPh, { min: 6.8, max: 8.6 });
-  if (targetPh > pH) {
-    throw new RangeError(`targetPh ${targetPh} is above the current pH ${pH}: acid only lowers pH`);
-  }
-  assertInRange("totalAlkalinity", totalAlkalinity, { min: 0, max: 500, exclusiveMin: true });
-  assertInRange("cyanuricAcid", cyanuricAcid, { min: 0, max: 300 });
-  assertInRange("totalDissolvedSolids", totalDissolvedSolids, { min: 0, max: 50_000, exclusiveMin: true });
+  const totalAfter =
+    dic * carbonateAlkalinityPerMoleDic(targetPh, constants) +
+    nonCarbonateAlkalinityEq(targetPh, cyanuricAcid, constants);
+  const acidEq = Math.max(0, totalEq - totalAfter) * poolGallons * LITERS_PER_GALLON;
 
-  const constants = constantsFor(totalDissolvedSolids);
-  const totalBefore = totalAlkalinity / MG_CACO3_PER_MEQ / 1000;
-  const carbonateBefore =
-    totalBefore - cyanurateAlkalinity(cyanuricAcid, pH) / MG_CACO3_PER_MEQ / 1000 - waterAlkalinity(pH, constants);
-  if (carbonateBefore <= 0) {
-    throw new RangeError(
-      "Carbonate alkalinity works out to zero or less: the stabilizer reading accounts for all of the total " +
-        "alkalinity, so one of the two readings is likely wrong.",
-    );
-  }
-
-  const dic = carbonateBefore / carbonateAlkalinityPerMoleDic(pH, constants);
-  const totalAfter = totalAlkalinityEq(targetPh, dic, cyanuricAcid, constants);
-  const acidEqPerLiter = Math.max(0, totalBefore - totalAfter);
-  const acidEq = acidEqPerLiter * poolGallons * LITERS_PER_GALLON;
-
-  const totalAlkalinityAfter = totalAfter * MG_CACO3_PER_MEQ * 1000;
-  const totalAlkalinityDrop = totalAlkalinity - totalAlkalinityAfter;
-
-  return { product, ...productAmount(acidEq, product), totalAlkalinityAfter, totalAlkalinityDrop };
+  const totalAlkalinityAfter = eqToPpmCaCO3(totalAfter);
+  return {
+    product,
+    ...productAmount(acidEq, product),
+    totalAlkalinityAfter,
+    totalAlkalinityDrop: totalAlkalinity - totalAlkalinityAfter,
+  };
 }
 
 /**

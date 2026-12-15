@@ -14,6 +14,9 @@ export const MOLAR_MASS = {
   /** Equivalent weight of CaCO3 (half its molar mass): one equivalent of alkalinity. */
   CaCO3Equivalent: 50.04345,
   NaHCO3: 84.00661,
+  Na2CO3: 105.9888,
+  NaCl: 58.443,
+  NaOCl: 74.442,
   CaCl2: 110.984,
   CaCl2Dihydrate: 147.014,
   CyanuricAcid: 129.075,

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { ACID_PRODUCTS, acidNormality, acidToLowerAlkalinity, acidToLowerPh, type AcidRequest } from "../src/index.js";
+import { ACID_PRODUCTS, acidNormality, acidToLowerAlkalinity, acidToLowerPh, type PhChangeRequest } from "../src/index.js";
 
 const MURIATIC = ACID_PRODUCTS.muriatic31_45;
-const BASE: AcidRequest = { poolGallons: 10_000, pH: 7.8, targetPh: 7.5, totalAlkalinity: 80 };
+const BASE: PhChangeRequest = { poolGallons: 10_000, pH: 7.8, targetPh: 7.5, totalAlkalinity: 80 };
 
-const fluidOunces = (request: AcidRequest) => acidToLowerPh(request, MURIATIC).volume!.fluidOunces;
+const fluidOunces = (request: PhChangeRequest) => acidToLowerPh(request, MURIATIC).volume!.fluidOunces;
 
 describe("acidNormality", () => {
   it("31.45% muriatic is about 10 equivalents per liter", () => {

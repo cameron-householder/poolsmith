@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  BLEACH_WARNING,
   CHLORINE_PRODUCTS,
+  bleachSpecificGravity,
+  householdBleach,
+  liquidChlorine,
+  saltForSalinity,
   bakingSodaForAlkalinity,
   calciumChlorideForHardness,
   chlorineDose,
@@ -99,5 +104,78 @@ describe("rejects inputs that would produce a confident wrong dose", () => {
     ["a 40% liquid chlorine", () => chlorineDose(TEN_K, 1, { kind: "liquid", name: "typo", tradePercent: 40 })],
   ])("%s", (_label, call) => {
     expect(call).toThrow(RangeError);
+  });
+});
+
+describe("liquidChlorine at any strength", () => {
+  it("uses the jug's trade percent as is: 11% needs 12.5/11 of the 12.5% volume", () => {
+    const strong = chlorineDose(TEN_K, 3, CHLORINE_PRODUCTS.liquid12_5).volume!.milliliters;
+    const custom = chlorineDose(TEN_K, 3, liquidChlorine(11)).volume!.milliliters;
+    expect(custom / strong).toBeCloseTo(12.5 / 11, 10);
+  });
+
+  it("rejects a strength no liquid chlorine has", () => {
+    expect(() => liquidChlorine(0)).toThrow(RangeError);
+    expect(() => liquidChlorine(35)).toThrow(RangeError);
+  });
+});
+
+describe("householdBleach", () => {
+  it("reproduces the published reference point: 10.79% NaOCl at 1.168 is 12 trade percent", () => {
+    // 10.79 × (70.906 ÷ 74.442) × 1.168 = 12.004
+    expect(bleachSpecificGravity(10.79)).toBeCloseTo(1.168, 10);
+    const bleach = householdBleach(10.79);
+    expect(bleach.kind === "liquid" && bleach.tradePercent).toBeCloseTo(12.004, 3);
+  });
+
+  it("6% bleach is about half as strong as 12.5% pool chlorine", () => {
+    // 6 × 0.95250 × 1.0934 = 6.249 trade percent → 12.5 ÷ 6.249 = 2.000
+    const pool = chlorineDose(TEN_K, 1, CHLORINE_PRODUCTS.liquid12_5).volume!.milliliters;
+    const bleach = chlorineDose(TEN_K, 1, householdBleach(6)).volume!.milliliters;
+    expect(bleach / pool).toBeCloseTo(2.0, 2);
+  });
+
+  it("8.25% bleach takes about 1.4 times the volume of 12.5% pool chlorine", () => {
+    // 8.25 × 0.95250 × 1.1285 = 8.868 trade percent → 12.5 ÷ 8.868 = 1.410
+    const pool = chlorineDose(TEN_K, 1, CHLORINE_PRODUCTS.liquid12_5).volume!.milliliters;
+    const bleach = chlorineDose(TEN_K, 1, householdBleach(8.25)).volume!.milliliters;
+    expect(bleach / pool).toBeCloseTo(1.41, 2);
+  });
+
+  it("uses the specific gravity from the label when given", () => {
+    const estimated = householdBleach(6);
+    const fromLabel = householdBleach(6, 1.1);
+    expect(fromLabel.kind === "liquid" && fromLabel.tradePercent).toBeCloseTo(6 * (70.906 / 74.442) * 1.1, 10);
+    expect(estimated).not.toEqual(fromLabel);
+  });
+
+  it("carries the plain-bleach warning", () => {
+    const bleach = householdBleach(6);
+    expect(bleach.kind === "liquid" && bleach.warning).toBe(BLEACH_WARNING);
+    expect(BLEACH_WARNING).toMatch(/unscented/);
+  });
+
+  it("rejects strengths household bleach doesn't come in", () => {
+    expect(() => householdBleach(0)).toThrow(RangeError);
+    expect(() => householdBleach(20)).toThrow(RangeError);
+    expect(() => householdBleach(6, 0.9)).toThrow(RangeError);
+  });
+});
+
+describe("saltForSalinity", () => {
+  it("about 8.3 lb per 100 ppm in 10,000 gal, and 267 lb to reach 3,200 from fresh water", () => {
+    // 100 mg/L × 37,854 L = 3,785 g = 8.345 lb
+    expect(saltForSalinity(TEN_K, 100).mass.pounds).toBeCloseTo(8.345, 3);
+    expect(saltForSalinity(TEN_K, 3_200).mass.pounds).toBeCloseTo(267.05, 2);
+  });
+
+  it("adds the same ppm to dissolved solids", () => {
+    expect(saltForSalinity(TEN_K, 400).adds.totalDissolvedSolidsPpm).toBe(400);
+  });
+
+  it("scales for purity and rejects impossible input", () => {
+    expect(saltForSalinity(TEN_K, 100, 99).mass.grams).toBeCloseTo(saltForSalinity(TEN_K, 100).mass.grams / 0.99, 8);
+    expect(() => saltForSalinity(0, 100)).toThrow(RangeError);
+    expect(() => saltForSalinity(TEN_K, -5)).toThrow(RangeError);
   });
 });

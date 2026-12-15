@@ -42,6 +42,8 @@ export type ChlorineProduct =
       name: string;
       /** "Trade percent": grams of available chlorine per 100 mL, as printed on liquid chlorine jugs. */
       tradePercent: number;
+      /** Something the user must know before pouring it, such as which bleach is safe. */
+      warning?: string;
     }
   | {
       kind: "dry";
@@ -87,6 +89,58 @@ export const CHLORINE_PRODUCTS = {
     sideEffects: { cyaPerPpmFc: CYA_PER_PPM_FC_TRICHLOR, calciumHardnessPerPpmFc: 0 },
   },
 } as const satisfies Record<string, ChlorineProduct>;
+
+/**
+ * Pool liquid chlorine at any strength, from the percent on the jug. Pool liquid chlorine is
+ * sold by trade percent (grams of available chlorine per 100 mL), so the number on the jug is
+ * used as is.
+ */
+export function liquidChlorine(tradePercent: number): ChlorineProduct {
+  assertInRange("tradePercent", tradePercent, { min: 0, max: 20, exclusiveMin: true });
+  return { kind: "liquid", name: `Liquid chlorine ${tradePercent}%`, tradePercent };
+}
+
+/*
+ * Household bleach is the same chemical as pool liquid chlorine (sodium hypochlorite), but its
+ * label gives percent by weight of sodium hypochlorite, not trade percent. Converting:
+ *
+ *   weight % available chlorine = weight % NaOCl × (Cl2 ÷ NaOCl) = weight % NaOCl × 0.9525
+ *   trade %                     = weight % available chlorine × specific gravity
+ *
+ * Bleach is denser than water (it carries salt from manufacture), and the exact density varies
+ * by maker. When the label or safety sheet does not give it, it is estimated on a straight line
+ * from water (1.000 at 0%) to a published reference point: 10.79% NaOCl at 1.168, which is
+ * 12 trade percent. That puts 6% bleach at about 1.09 and 8.25% at about 1.13. A density off
+ * by 0.02 changes the dose by under 2%, well inside how evenly a pool mixes.
+ */
+const BLEACH_REFERENCE = { sodiumHypochloritePercent: 10.79, specificGravity: 1.168 } as const;
+const AVAILABLE_CHLORINE_PER_NAOCL = MOLAR_MASS.Cl2 / MOLAR_MASS.NaOCl;
+
+export const BLEACH_WARNING =
+  "Use plain, unscented bleach. Scented, splash-less and color-safe bleach have additives that don't belong in a pool.";
+
+/** Estimated specific gravity of bleach at this strength, when the label does not give it. */
+export function bleachSpecificGravity(sodiumHypochloritePercent: number): number {
+  assertInRange("sodiumHypochloritePercent", sodiumHypochloritePercent, { min: 0, max: 15, exclusiveMin: true });
+  const slope = (BLEACH_REFERENCE.specificGravity - 1) / BLEACH_REFERENCE.sodiumHypochloritePercent;
+  return 1 + slope * sodiumHypochloritePercent;
+}
+
+/** Household bleach, from the sodium hypochlorite percent on its label (6% and 8.25% are common). */
+export function householdBleach(
+  sodiumHypochloritePercent: number,
+  specificGravity = bleachSpecificGravity(sodiumHypochloritePercent),
+): ChlorineProduct {
+  assertInRange("sodiumHypochloritePercent", sodiumHypochloritePercent, { min: 0, max: 15, exclusiveMin: true });
+  assertInRange("specificGravity", specificGravity, { min: 1, max: 1.3 });
+  const tradePercent = sodiumHypochloritePercent * AVAILABLE_CHLORINE_PER_NAOCL * specificGravity;
+  return {
+    kind: "liquid",
+    name: `Household bleach ${sodiumHypochloritePercent}%`,
+    tradePercent,
+    warning: BLEACH_WARNING,
+  };
+}
 
 export interface ChlorineDose {
   product: ChlorineProduct;
@@ -156,4 +210,24 @@ export function calciumChlorideForHardness(
 export function stabilizerForCya(poolGallons: number, ppmIncrease: number, purityPercent = 100): Mass {
   assertInRange("purityPercent", purityPercent, { min: 0, max: 100, exclusiveMin: true });
   return massFromGrams(activeGrams(poolGallons, ppmIncrease) / (purityPercent / 100));
+}
+
+// ── Salt ────────────────────────────────────────────────────────────────────
+
+export interface SaltDose {
+  mass: Mass;
+  /** Salt is dissolved solids, so it raises TDS one-for-one; the saturation index uses TDS. */
+  adds: { totalDissolvedSolidsPpm: number };
+}
+
+/**
+ * Pool salt (sodium chloride) to raise the salt reading by `ppmIncrease`, for a salt-chlorine
+ * generator. Salt test strips and meters read ppm of NaCl, so the dose is the salt itself.
+ */
+export function saltForSalinity(poolGallons: number, ppmIncrease: number, purityPercent = 100): SaltDose {
+  assertInRange("purityPercent", purityPercent, { min: 0, max: 100, exclusiveMin: true });
+  assertInRange("poolGallons", poolGallons, { min: 0, max: MAX_POOL_GALLONS, exclusiveMin: true });
+  assertInRange("ppmIncrease", ppmIncrease, { min: 0, max: 10_000 });
+  const grams = (ppmIncrease * poolGallons * LITERS_PER_GALLON) / 1000;
+  return { mass: massFromGrams(grams / (purityPercent / 100)), adds: { totalDissolvedSolidsPpm: ppmIncrease } };
 }
