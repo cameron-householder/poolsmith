@@ -177,7 +177,7 @@ would do faster.
 
 ## Worked examples
 
-All amounts from the engine as of M3, before M5's rounding. Products: 12.5%
+Amounts as the M5 planner produces them, rounded to what you can measure. Products: 12.5%
 liquid chlorine and 31.45% muriatic acid.
 
 ### 1. Routine weekly check — plaster, chlorine, 15,000 gal, 82 °F
@@ -188,7 +188,7 @@ FC 1.5 · pH 7.8 · TA 90 · CH 300 · CYA 40
 |---|---|---|---|
 | 1 | Add muriatic acid | 14 fl oz | pH 7.8 → 7.5 (alkalinity ends near 86) |
 | 2 | Wait | 5 min | Then chlorine at the other end of the pool |
-| 3 | Add liquid chlorine | 46 fl oz | FC 1.5 is below the minimum of 3 for CYA 40. Raise to 4.5 |
+| 3 | Add liquid chlorine | 1.5 qt | FC 1.5 is below the minimum of 3 for CYA 40. Raise to 4.5 |
 
 Projected: FC 4.5 · pH 7.5 · TA 86 · balance −0.09.
 
@@ -202,7 +202,7 @@ FC 0 · pH 7.2 · TA 50 · CH 150 · CYA 10
 | 2 | Wait | 1 hour | |
 | 3 | Add baking soda | 7 lb (2 of 2) | TA 75 → 100; pH rises to about 7.47 by itself |
 | 4 | Add stabilizer | 4.2 lb, in a skimmer sock | CYA 10 → 35, the low end of 30–50 |
-| 5 | Add liquid chlorine | 82 fl oz | FC 0 → 4, the target for the stabilizer the plan ends with (35), not today's 10 |
+| 5 | Add liquid chlorine | 2.5 qt | FC 0 → 4, the target for the stabilizer the plan ends with (35), not today's 10 |
 | 6 | Retest | in 3 days | Stabilizer reads low until dissolved |
 
 No soda ash: the baking soda brings pH to about 7.5. Balance reads −0.55,
@@ -217,9 +217,9 @@ FC 2 · pH 8.0 · TA 110 · CH 350 · CYA 50 · salt 2,600
 |---|---|---|---|
 | 1 | Add muriatic acid | 21 fl oz (1 of 2) | pH 8.0 → 7.6; the 0.4 staging limit |
 | 2 | Wait, retest pH | 30 min | |
-| 3 | Add muriatic acid | about 8 fl oz (2 of 2) | pH 7.6 → 7.5 |
+| 3 | Add muriatic acid | 8 fl oz (2 of 2) | pH 7.6 → 7.5 |
 | 4 | Add pool salt | 90 lb; turn the cell off for 24 h | Salt 2,600 → 3,200 |
-| 5 | Add liquid chlorine | 66 fl oz, at the other end from the acid | FC 2 is below the minimum of 3.8 for CYA 50, and the cell is off for a day. Raise to 5.6 |
+| 5 | Add liquid chlorine | 2 qt, at the other end from the acid | FC 2 is below the minimum of 3.8 for CYA 50, and the cell is off for a day. Raise to 5.6 |
 
 Balance goes from +0.61 (scaling) to +0.03. Notes: alkalinity 110 is fine but
 high for a salt pool (60–80 ideal), and stabilizer 50 is fine but low for one
@@ -227,21 +227,26 @@ high for a salt pool (60–80 ideal), and stabilizer 50 is fine but low for one
 
 ### 4. Too much stabilizer — plaster, chlorine (trichlor tabs), 16,000 gal, 512 sq ft
 
-FC 4 · pH 7.4 · TA 100 · CH 400 · CYA 120
+FC 4 · pH 7.4 · TA 100 · CH 400 · and two stabilizer readings:
 
-Getting stabilizer to 50 means replacing 58% of the water (29 inches). That
-is past the one-third limit, so the plan stops with **callAPro** and keeps what
-the owner can do safely:
+**CYA 120.** Reaching the ideal 50 means replacing 58% of the water, but a
+one-third drain (17 inches) already brings it back in range (80), so no pro:
 
 | # | Step | Amount | Why |
 |---|---|---|---|
 | 1 | Drain and refill | 5,333 gal (17 in) | One third: CYA 120 → 80 |
-| 2 | Add liquid chlorine | 103 fl oz | FC 2.7 after the drain is below the minimum of 6 for CYA 80. Raise to 9 |
-| 3 | Note | — | Stop using trichlor tabs: they are what keeps raising the stabilizer |
+| 2 | Add liquid chlorine | 3.25 qt | FC 2.7 after the drain is below the minimum of 6 for CYA 80. Raise to 9 |
 
-The message: "Your stabilizer is too high for chlorine to work well. A
-partial drain gets you part of the way; getting all the way there means
-replacing more than half the water, which a pool pro should do."
+Notes: repeat the drain in a few weeks to reach the ideal; stop using
+trichlor tabs (they're what keeps raising stabilizer); retest alkalinity and
+calcium after refilling, since the hose water's levels are unknown and the
+plan won't guess.
+
+**CYA 150.** Even getting back in range (90) means replacing 40% of the
+water, past the one-third limit. The plan does the same one-third drain
+(150 → 100), doses chlorine for stabilizer 100 (to 11.3), and stops with
+**callAPro**: "Getting stabilizer back in range means replacing 40% of the
+water. Draining that much is a job for a pool pro."
 
 ### 5. pH high, alkalinity low — fiberglass, chlorine, 12,000 gal, 80 °F
 
@@ -249,9 +254,11 @@ FC 3 · pH 8.0 · TA 50 · CH 200 · CYA 30
 
 | # | Step | Amount | Why |
 |---|---|---|---|
-| 1 | Add baking soda | 5 lb | TA 50 → 80, first, so the acid doesn't take it lower (pH ends about 8.06) |
-| 2 | Wait | 1 hour | |
-| 3 | Add muriatic acid | 15 fl oz | pH 8.06 → 7.5 in two parts (0.4 limit), alkalinity ends near 75 |
+| 1 | Add baking soda | 4.2 lb (1 of 2) | TA 50 → 75, first, so the acid doesn't take it lower |
+| 2 | Add baking soda | 4.2 lb (2 of 2) | TA 75 → 100; pH drifts up to about 8.08 |
+| 3 | Add muriatic acid | 11 fl oz (1 of 2) | pH 8.08 → 7.68, the 0.4 staging limit |
+| 4 | Retest pH | 30 min | |
+| 5 | Add muriatic acid | 8 fl oz (2 of 2) | pH 7.68 → 7.5; alkalinity ends near 94 |
 
 Acid first would have left alkalinity at 47, lower than it started. FC 3 is in
 range for CYA 30, so no chlorine.
@@ -267,6 +274,28 @@ range for CYA 30, so no chlorine.
   owner the whole plan and offer a pro beside it.
 - **Let the app decide order and staging.** Rejected: safety rules belong
   where they can be tested once, not re-implemented in every screen.
+
+## As built (M5)
+
+`src/planner.ts` follows this record, with these differences found while
+building and testing it:
+
+- **Steps carry a little more data:** `chemical` (which product type, so
+  tests and the app don't parse names), `change` (the reading before and
+  after), and a `brush` action for the green-pool plan. Amounts use fl oz,
+  qt, gal, oz and lb; cups were dropped because products weigh different
+  amounts per cup.
+- **The drain rule is "back in range" vs "ideal".** A drain aims for the
+  ideal level but is capped at one third. If one third gets the reading back
+  in range, the plan does it and says to repeat later; only when one third
+  can't get it in range does it stop with *call a pro*.
+- **Unknown hose water:** after a drain, alkalinity and calcium are left
+  alone and left out of the projection until the owner retests, rather than
+  dosed from a guess.
+- **Doses too small to measure** (rounding to 0) are left out.
+- **Water with almost no carbonate alkalinity** (very low alkalinity, lots
+  of stabilizer) has no meaningful balance index, so balance is skipped for
+  it. Found by the randomized tests.
 
 ## Field review (Dec 15)
 

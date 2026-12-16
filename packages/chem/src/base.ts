@@ -1,5 +1,7 @@
 import {
   carbonateAlkalinityPerMoleDic,
+  phAfterChange,
+  type CarbonateWater,
   eqToPpmCaCO3,
   nonCarbonateAlkalinityEq,
   startingWater,
@@ -51,4 +53,13 @@ export function sodaAshToRaisePh(request: PhChangeRequest, purityPercent = 100):
     totalAlkalinityAfter,
     totalAlkalinityRise: totalAlkalinityAfter - totalAlkalinity,
   };
+}
+
+/**
+ * The pH after baking soda raises alkalinity by `ppmIncrease`. Baking soda adds one carbon per
+ * equivalent of alkalinity, which is why it raises alkalinity a lot and pH only a little.
+ */
+export function phAfterBakingSoda(water: CarbonateWater, ppmIncrease: number): number {
+  assertInRange("ppmIncrease", ppmIncrease, { min: 0, max: 400 });
+  return phAfterChange(water, ppmIncrease, 1);
 }

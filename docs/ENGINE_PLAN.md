@@ -125,24 +125,26 @@ Design before code. Drafted in `docs/decisions/0001-treatment-planner.md`, cover
 pool. *(Written with five examples and reviewed against field experience;
 see its *Field review* section.)*
 
-### M5 — Treatment planner (Jan 2 – 8)
+### M5 — Treatment planner ✅ (Dec 15)
 
-- [ ] **pH after adding alkalinity:** a forward model for baking soda's
+- [x] **pH after adding alkalinity:** a forward model for baking soda's
       effect on pH, which the planner needs to simulate the water step by
       step (decision record, Decision 1).
-- [ ] `planTreatment(...)` builds the plan from M4's design.
-- [ ] **Measurable amounts:** every amount is rounded to something you can
-      measure at a pool (a quarter cup, an ounce, a tenth of a pound) and
+- [x] `planTreatment(...)` builds the plan from M4's design.
+- [x] **Measurable amounts:** every amount is rounded to something you can
+      measure at a pool (a fluid ounce, an ounce, a tenth of a pound) and
       shown in a sensible unit (fl oz under a quart, then quarts and gallons).
-- [ ] Each M4 worked example becomes a test.
-- [ ] Tests for every safety rule: a plan can never put acid and chlorine in
+- [x] Each M4 worked example becomes a test.
+- [x] Tests for every safety rule: a plan can never put acid and chlorine in
       one step, never skip a wait, never exceed a staging limit.
-- [ ] Property tests across random valid inputs: no plan has a negative
+- [x] Property tests across random valid inputs: no plan has a negative
       amount, NaN, or a step that moves a reading the wrong way. (Generated
       with a small seeded generator in the test, to keep zero dependencies.)
 
 **Done when:** the planner passes every worked example and every safety test,
-and the package README explains it with one example.
+and the package README explains it with one example. *(Done: 171 tests,
+including 1,000 randomized water tests. Differences from the design are
+listed in the record's *As built* section.)*
 
 ### M6 — Ready for the app (Jan 9 – 10)
 

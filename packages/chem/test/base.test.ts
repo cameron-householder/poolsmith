@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { acidToLowerPh, ACID_PRODUCTS, sodaAshToRaisePh, type PhChangeRequest } from "../src/index.js";
+import {
+  ACID_PRODUCTS,
+  acidToLowerPh,
+  phAfterBakingSoda,
+  phAfterChange,
+  sodaAshToRaisePh,
+  type PhChangeRequest,
+} from "../src/index.js";
 
 const BASE: PhChangeRequest = { poolGallons: 10_000, pH: 7.2, targetPh: 7.5, totalAlkalinity: 80 };
 const ounces = (request: PhChangeRequest) => sodaAshToRaisePh(request).mass.ounces;
@@ -58,5 +65,39 @@ describe("sodaAshToRaisePh", () => {
     expect(() => sodaAshToRaisePh({ ...BASE, pH: 14 })).toThrow(RangeError);
     expect(() => sodaAshToRaisePh({ ...BASE, totalAlkalinity: 10, cyanuricAcid: 100 })).toThrow(/likely wrong/);
     expect(() => sodaAshToRaisePh(BASE, 0)).toThrow(RangeError);
+  });
+});
+
+describe("phAfterBakingSoda", () => {
+  it("matches a hand calculation: +50 ppm from pH 7.2, TA 50, CYA 10 ends near pH 7.47", () => {
+    // Baking soda adds one carbon per equivalent; solving the same carbonate balance by hand
+    // (bisection on pH) gives 7.466.
+    expect(phAfterBakingSoda({ pH: 7.2, totalAlkalinity: 50, cyanuricAcid: 10 }, 50)).toBeCloseTo(7.466, 2);
+  });
+
+  it("barely moves pH when the water is already high: pH 8.0, TA 50, CYA 30, +30 ppm → 8.06", () => {
+    expect(phAfterBakingSoda({ pH: 8.0, totalAlkalinity: 50, cyanuricAcid: 30 }, 30)).toBeCloseTo(8.06, 2);
+  });
+
+  it("changes nothing when nothing is added", () => {
+    expect(phAfterBakingSoda({ pH: 7.4, totalAlkalinity: 90 }, 0)).toBeCloseTo(7.4, 8);
+  });
+});
+
+describe("phAfterChange agrees with the dose functions", () => {
+  const water = { pH: 7.3, totalAlkalinity: 90, cyanuricAcid: 40 };
+
+  it("the soda ash dose for pH 7.6 lands on 7.6", () => {
+    const dose = sodaAshToRaisePh({ ...water, poolGallons: 10_000, targetPh: 7.6 });
+    expect(phAfterChange(water, dose.totalAlkalinityRise, 0.5)).toBeCloseTo(7.6, 6);
+  });
+
+  it("the acid dose for pH 7.0 lands on 7.0", () => {
+    const dose = acidToLowerPh({ ...water, poolGallons: 10_000, targetPh: 7.0 }, ACID_PRODUCTS.muriatic31_45);
+    expect(phAfterChange(water, -dose.totalAlkalinityDrop, 0)).toBeCloseTo(7.0, 6);
+  });
+
+  it("rejects taking alkalinity to zero", () => {
+    expect(() => phAfterChange(water, -95, 0)).toThrow(RangeError);
   });
 });

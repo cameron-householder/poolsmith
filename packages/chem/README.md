@@ -16,6 +16,9 @@ Every dose is worked out from the chemistry (ppm is mg/L, scaled by molar masses
 | Partial drain | `partialDrain`, `afterDrain`: how much water to replace to bring stabilizer, calcium, salt or TDS down, allowing for what the fill water already carries, and how many inches that lowers the level |
 | Target ranges | `targetsFor(pool, cya?)`: acceptable and ideal bands for every reading, by surface (plaster, vinyl, fiberglass) and sanitizer (chlorine, salt). Free chlorine scales with stabilizer (`freeChlorineRange`, `shockLevel`) |
 | Assess a test | `assessTest(pool, test)`: each reading low, OK or high, how far off, whether it's ideal, and a one-line message. Adds water balance when pH, alkalinity, calcium and temperature are all there |
+| Treatment plan | `planTreatment({ pool, test, products?, fillWater?, condition? })`: an ordered list of steps (what to add, how much, how to add it, how long to wait), the readings it expects afterwards, notes, and a stop (retest, don't swim, call a pro) when the job is more than chemicals. Design: `docs/decisions/0001-treatment-planner.md` |
+| Measurable amounts | `measureVolume`, `measureMass`, `formatMeasured`: whole fl oz under a quart, then quarter quarts and gallons; whole oz under a pound, then tenths of a pound, then whole pounds |
+| pH after a change | `phAfterBakingSoda`, `phAfterChange`: the pH a dose leaves behind, from the same carbonate model |
 | Water balance | `saturationIndex` (Langelier Saturation Index, corrected for cyanurate alkalinity), `cyanurateAlkalinity` |
 
 ## Example
@@ -40,6 +43,25 @@ const balance = saturationIndex({
 });
 balance.status; // "balanced" | "corrosive" | "scaling"
 ```
+
+## Treatment plan example
+
+```ts
+import { formatMeasured, planTreatment } from "@poolsmith/chem";
+
+const plan = planTreatment({
+  pool: { surface: "plaster", sanitizer: "chlorine", gallons: 15_000 },
+  test: { freeChlorine: 1.5, pH: 7.8, totalAlkalinity: 90, calciumHardness: 300, cyanuricAcid: 40, temperatureF: 82 },
+});
+
+for (const step of plan.steps) {
+  console.log(step.product, step.amount && formatMeasured(step.amount), "-", step.reason);
+}
+// Muriatic acid 31.45% 14 fl oz - pH is above ideal.
+// Liquid chlorine 12.5% 1.5 qt - Free chlorine is low for stabilizer at 40.
+```
+
+The order is alkalinity, pH, calcium, stabilizer, salt, then chlorine, with acid and chlorine poured at opposite ends of the pool, at least 5 minutes apart. Each dose is planned against the water the earlier steps leave behind, and limited to what's safe to add at once (0.4 pH of acid, 30 ppm of alkalinity, 50 ppm of calcium). Tests cover the design's worked examples, every safety rule, and 1,000 randomized water tests.
 
 ## Reference checks
 

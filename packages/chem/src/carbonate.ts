@@ -90,22 +90,20 @@ export interface StartingWater {
   dic: number;
 }
 
-/**
- * Validates a pH change request and works out the starting water's DIC.
- * `direction` is the way the product moves pH, so a target on the wrong side is rejected.
- */
-export function startingWater(request: PhChangeRequest, direction: "lower" | "raise"): StartingWater {
-  const { poolGallons, pH, targetPh, totalAlkalinity, cyanuricAcid = 0, totalDissolvedSolids = 1000 } = request;
+/** The readings that describe water for a pH calculation. */
+export interface CarbonateWater {
+  pH: number;
+  /** ppm as CaCO3, as a test kit reports it (stabilizer's share included). */
+  totalAlkalinity: number;
+  /** ppm. Defaults to 0. */
+  cyanuricAcid?: number;
+  /** ppm. Defaults to 1,000. */
+  totalDissolvedSolids?: number;
+}
 
-  assertInRange("poolGallons", poolGallons, { min: 0, max: 1_000_000, exclusiveMin: true });
+function describeWater(water: CarbonateWater): StartingWater {
+  const { pH, totalAlkalinity, cyanuricAcid = 0, totalDissolvedSolids = 1000 } = water;
   assertInRange("pH", pH, { min: 6.8, max: 8.6 });
-  assertInRange("targetPh", targetPh, { min: 6.8, max: 8.6 });
-  if (direction === "lower" && targetPh > pH) {
-    throw new RangeError(`targetPh ${targetPh} is above the current pH ${pH}: acid only lowers pH`);
-  }
-  if (direction === "raise" && targetPh < pH) {
-    throw new RangeError(`targetPh ${targetPh} is below the current pH ${pH}: this product only raises pH`);
-  }
   assertInRange("totalAlkalinity", totalAlkalinity, { min: 0, max: 500, exclusiveMin: true });
   assertInRange("cyanuricAcid", cyanuricAcid, { min: 0, max: 300 });
   assertInRange("totalDissolvedSolids", totalDissolvedSolids, { min: 0, max: 50_000, exclusiveMin: true });
@@ -120,6 +118,56 @@ export function startingWater(request: PhChangeRequest, direction: "lower" | "ra
     );
   }
   return { constants, cyanuricAcid, totalEq, dic: carbonateEq / carbonateAlkalinityPerMoleDic(pH, constants) };
+}
+
+/**
+ * The pH after a product changes alkalinity by `alkalinityPpm` (negative for acid) and adds
+ * `carbonPerEquivalent` moles of carbon for each equivalent of alkalinity it adds:
+ * 1 for baking soda, 0.5 for soda ash, 0 for acid or a strong base.
+ *
+ * Alkalinity at a fixed carbon content only rises with pH, so the answer is found by
+ * bisection between pH 4 and 11.
+ */
+export function phAfterChange(water: CarbonateWater, alkalinityPpm: number, carbonPerEquivalent: number): number {
+  assertInRange("alkalinityPpm", alkalinityPpm, { min: -400, max: 400 });
+  assertInRange("carbonPerEquivalent", carbonPerEquivalent, { min: 0, max: 1 });
+  const { constants, cyanuricAcid, totalEq, dic } = describeWater(water);
+  const addedEq = alkalinityPpm / MG_CACO3_PER_MEQ / 1000;
+  const totalAfter = totalEq + addedEq;
+  const dicAfter = dic + Math.max(0, addedEq) * carbonPerEquivalent;
+  if (totalAfter <= 0) {
+    throw new RangeError(`Lowering alkalinity by ${-alkalinityPpm} ppm would take it to zero or below`);
+  }
+
+  const excess = (pH: number) =>
+    dicAfter * carbonateAlkalinityPerMoleDic(pH, constants) + nonCarbonateAlkalinityEq(pH, cyanuricAcid, constants) - totalAfter;
+  let low = 4;
+  let high = 11;
+  for (let i = 0; i < 60; i++) {
+    const mid = (low + high) / 2;
+    if (excess(mid) > 0) high = mid;
+    else low = mid;
+  }
+  return (low + high) / 2;
+}
+
+/**
+ * Validates a pH change request and works out the starting water's DIC.
+ * `direction` is the way the product moves pH, so a target on the wrong side is rejected.
+ */
+export function startingWater(request: PhChangeRequest, direction: "lower" | "raise"): StartingWater {
+  const { poolGallons, pH, targetPh } = request;
+
+  assertInRange("poolGallons", poolGallons, { min: 0, max: 1_000_000, exclusiveMin: true });
+  assertInRange("pH", pH, { min: 6.8, max: 8.6 });
+  assertInRange("targetPh", targetPh, { min: 6.8, max: 8.6 });
+  if (direction === "lower" && targetPh > pH) {
+    throw new RangeError(`targetPh ${targetPh} is above the current pH ${pH}: acid only lowers pH`);
+  }
+  if (direction === "raise" && targetPh < pH) {
+    throw new RangeError(`targetPh ${targetPh} is below the current pH ${pH}: this product only raises pH`);
+  }
+  return describeWater(request);
 }
 
 /** Equivalents per liter → ppm as CaCO3. */
