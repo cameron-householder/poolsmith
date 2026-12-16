@@ -5,7 +5,8 @@ for the app. The project plan gives the engine one line per phase; this file
 breaks that into milestones with a clear "done when" for each. Update it as
 milestones land: tick the box, add the commit, move anything that slipped.
 
-**Window:** Dec 15, 2026 – Jan 10, 2027, at about 10 hours a week.
+**Window:** planned Dec 15, 2026 – Jan 10, 2027, at about 10 hours a week.
+**Status:** all milestones done Dec 15, 2026. The engine is at `0.2.0` and ready for the app; one outside check (Pool Math) is still open.
 **Finish line:** the app can take a pool profile and one water test, and get
 back an ordered, safe, measurable list of what to add.
 
@@ -146,15 +147,19 @@ and the package README explains it with one example. *(Done: 171 tests,
 including 1,000 randomized water tests. Differences from the design are
 listed in the record's *As built* section.)*
 
-### M6 — Ready for the app (Jan 9 – 10)
+### M6 — Ready for the app ✅ (Dec 15)
 
-- [ ] Review the public API: names, units in every name or type, nothing
-      exported that the app should not use.
-- [ ] Version `0.2.0`, with a short changelog.
-- [ ] Decide: publish to npm or keep it inside the repo (see below).
-- [ ] Package README: an "Interview notes" section on the modeling choices
+- [x] Review the public API: names, units in every name or type, nothing
+      exported that the app should not use. Changed: `acidToLowerAlkalinity`
+      returns the product with its amount like every other dose, and
+      `WaterTest` became `SaturationInput` so it can't be confused with
+      `WaterReadings`.
+- [x] Version `0.2.0`, with `packages/chem/CHANGELOG.md`.
+- [x] Decide: publish to npm or keep it inside the repo. **Kept in the
+      repo** (see *Open decisions*).
+- [x] Package README: a "Design notes" section on the modeling choices
       (closed carbonate system, stabilizer buffering, chlorine scaled by
-      stabilizer) and what was checked against what.
+      stabilizer, the simulated planner) and what was checked against what.
 
 ## Outside checks
 
@@ -163,10 +168,10 @@ matches what pool people already trust. Record each in the package README:
 
 | Check | Against | Status |
 |---|---|---|
-| Five acid cases | Pool Math (free app) | Not done |
+| Five acid cases | Pool Math (free app) | **Open:** Cameron to run in the app |
 | Chlorine, baking soda, calcium, stabilizer | Product labels | Done (reference tests) |
 | Target ranges | ANSI/APSP/ICC-11 limits, pool-trade ideals | Done (cited in the package README) |
-| Full plans for five tests | What you'd do at the pool, from experience | M4 |
+| Full plans for five tests | What you'd do at the pool, from experience | Done (field review in the design record) |
 
 A difference is not automatically a bug. Find out why, and write down which
 one is right.
@@ -189,6 +194,6 @@ ask for it:
 
 | Question | When | Leaning |
 |---|---|---|
-| Publish `@poolsmith/chem` to npm? | M6 | Keep it in the repo until the app uses it for a season; publishing adds a support promise. |
-| Property tests: hand-rolled or a library? | M5 | Hand-rolled seeded generator, to keep zero dependencies. |
+| Publish `@poolsmith/chem` to npm? | Decided Dec 15 | **Kept in the repo** until the app has used it for a season; publishing adds a support promise. Revisit after the 2027 season. |
+| Property tests: hand-rolled or a library? | Decided Dec 15 | **Hand-rolled** seeded generator (mulberry32) in the test, keeping zero dependencies. |
 | Should the planner know product prices? | After Phase 1 | No. Cost belongs in the app. |

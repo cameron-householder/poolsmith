@@ -1,8 +1,8 @@
 {
   "name": "@poolsmith/chem",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Pool water chemistry: volume, dosing and water balance (LSI), with every formula tested against published reference values.",
+  "description": "Pool water chemistry in TypeScript: pool volume, dosing, target ranges, water balance and an ordered treatment plan, with every formula tested against a hand calculation or published reference.",
   "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",
@@ -21,5 +21,14 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"
-  }
+  },
+  "sideEffects": false,
+  "keywords": [
+    "pool",
+    "water chemistry",
+    "chlorine",
+    "LSI",
+    "saturation index",
+    "pool care"
+  ]
 }

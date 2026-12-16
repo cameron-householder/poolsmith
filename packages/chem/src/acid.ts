@@ -49,12 +49,16 @@ export function acidNormality(product: Extract<AcidProduct, { kind: "liquid" }>)
   return ((product.weightPercent / 100) * product.densityGPerMl * 1000) / MOLAR_MASS_HCL;
 }
 
-export interface AcidDose {
+/** An amount of an acid product: `volume` for a liquid, `mass` for a dry one. */
+export interface AcidAmount {
   product: AcidProduct;
   /** Set for liquid products. */
   volume?: Volume;
   /** Set for dry products. */
   mass?: Mass;
+}
+
+export interface AcidDose extends AcidAmount {
   /** Total alkalinity right after the acid mixes in, ppm as CaCO3. */
   totalAlkalinityAfter: number;
   /** How much the dose lowers total alkalinity, ppm as CaCO3. */
@@ -85,12 +89,11 @@ export function acidToLowerPh(request: PhChangeRequest, product: AcidProduct): A
  * Acid to lower total alkalinity by `ppmDrop`, the first half of the "lower alkalinity" method
  * (add acid, then aerate to bring pH back up without raising alkalinity).
  */
-export function acidToLowerAlkalinity(poolGallons: number, ppmDrop: number, product: AcidProduct): Volume | Mass {
+export function acidToLowerAlkalinity(poolGallons: number, ppmDrop: number, product: AcidProduct): AcidAmount {
   assertInRange("poolGallons", poolGallons, { min: 0, max: 1_000_000, exclusiveMin: true });
   assertInRange("ppmDrop", ppmDrop, { min: 0, max: 400 });
   const acidEq = (ppmDrop / MG_CACO3_PER_MEQ / 1000) * poolGallons * LITERS_PER_GALLON;
-  const amount = productAmount(acidEq, product);
-  return (amount.volume ?? amount.mass)!;
+  return { product, ...productAmount(acidEq, product) };
 }
 
 function productAmount(acidEq: number, product: AcidProduct): { volume?: Volume; mass?: Mass } {

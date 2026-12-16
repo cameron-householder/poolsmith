@@ -404,7 +404,7 @@ class PlanBuilder {
           fixes: "totalAlkalinity",
           chemical: "acid",
           product: acid.name,
-          amount: "milliliters" in amount ? measureVolume(amount) : measureMass(amount),
+          amount: amount.volume ? measureVolume(amount.volume) : measureMass(amount.mass!),
           change: { from: w.ta, to: w.ta - drop },
           reason: "Alkalinity is high.",
           how: ACID_HOW,

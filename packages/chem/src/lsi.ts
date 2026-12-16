@@ -1,7 +1,7 @@
 import { MOLAR_MASS, fahrenheitToCelsius } from "./units.js";
 import { assertInRange } from "./validate.js";
 
-export interface WaterTest {
+export interface SaturationInput {
   pH: number;
   temperatureF: number;
   /** Calcium hardness, ppm as CaCO3. */
@@ -51,7 +51,7 @@ export function cyanurateAlkalinity(cyanuricAcid: number, pH: number): number {
  *   D = log10(carbonate alkalinity as CaCO3)
  *   LSI = pH − pHs
  */
-export function saturationIndex(test: WaterTest): SaturationResult {
+export function saturationIndex(test: SaturationInput): SaturationResult {
   const { pH, temperatureF, calciumHardness, totalAlkalinity, cyanuricAcid = 0, totalDissolvedSolids = 1000 } = test;
 
   assertInRange("pH", pH, { min: 6, max: 9 });

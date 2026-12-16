@@ -11,7 +11,7 @@ Every dose is worked out from the chemistry (ppm is mg/L, scaled by molar masses
 | Volume | `poolVolumeGallons`, `surfaceAreaSqFt`, `averageDepthFt`: rectangle, round, oval and kidney pools, constant or sloped floors |
 | Chlorine | `chlorineDose` with `CHLORINE_PRODUCTS`: liquid 10% and 12.5%, cal-hypo 65% and 73%, dichlor, trichlor. Also reports the CYA or calcium each one adds. `liquidChlorine(percent)` for a jug of any strength, `householdBleach(percent)` for grocery-store bleach (converted from its weight-percent label, with a plain-bleach warning) |
 | Alkalinity, calcium, stabilizer, salt | `bakingSodaForAlkalinity`, `calciumChlorideForHardness`, `stabilizerForCya`, `saltForSalinity` (also reports the TDS it adds) |
-| Acid | `acidToLowerPh` and `acidToLowerAlkalinity` with `ACID_PRODUCTS`: muriatic 31.45% and 14.5%, dry acid. Lowering pH models the water's carbonate and cyanurate buffering, so the dose depends on alkalinity and stabilizer, not just the pH drop |
+| Acid | `acidToLowerPh` and `acidToLowerAlkalinity` (both return the product with a `volume` or `mass`) with `ACID_PRODUCTS`: muriatic 31.45% and 14.5%, dry acid. Lowering pH models the water's carbonate and cyanurate buffering, so the dose depends on alkalinity and stabilizer, not just the pH drop |
 | Raise pH | `sodaAshToRaisePh`: same carbonate model as acid, and reports the alkalinity the soda ash adds |
 | Partial drain | `partialDrain`, `afterDrain`: how much water to replace to bring stabilizer, calcium, salt or TDS down, allowing for what the fill water already carries, and how many inches that lowers the level |
 | Target ranges | `targetsFor(pool, cya?)`: acceptable and ideal bands for every reading, by surface (plaster, vinyl, fiberglass) and sanitizer (chlorine, salt). Free chlorine scales with stabilizer (`freeChlorineRange`, `shockLevel`) |
@@ -108,6 +108,60 @@ ANSI-11 is written for public pools; its limits are used as the outer bounds, an
 - Borax to raise pH: it adds borates, which the pH model doesn't include yet.
 - Temperature effects on the pH model, which uses 25 °C constants.
 - The pH drift after soda ash as CO₂ leaves the water over the next day (pH ends a little higher than the target).
+
+## Design notes
+
+The modeling choices, and why they were made. Each is tested; the tests name
+the figure they check against.
+
+**Doses are derived, not looked up.** Every amount comes from ppm = mg/L and
+molar masses (alkalinity and hardness "as CaCO₃"), so a new product strength
+is a number, not a new chart. Published trade figures (10.2 fl oz of 12.5%
+chlorine per ppm in 10,000 gal, 1.4 lb of baking soda per 10 ppm, about a
+quart of muriatic acid per 12.5 ppm of alkalinity) are tests, not inputs.
+
+**pH changes use a closed carbonate system.** A pH chart that ignores
+alkalinity is wrong in both directions. The engine works out the dissolved
+carbon from the starting pH and alkalinity, holds it fixed while a product
+mixes in (CO₂ leaves over hours, not minutes), and solves for the dose that
+reaches the target pH. Acid removes alkalinity; soda ash adds carbon and two
+equivalents per mole; baking soda adds one of each, which is why it raises
+alkalinity a lot and pH only a little. Constants are corrected for ionic
+strength (Davies), so a salt pool's higher dissolved solids are accounted for.
+
+**Stabilizer is part of the chemistry, not a side reading.** Cyanurate
+counts toward the alkalinity a test kit reports, so it is subtracted before
+the saturation index and modeled as a buffer in every pH dose. And
+stabilizer holds most free chlorine in reserve, so the chlorine targets are a
+share of the stabilizer reading (minimum 7.5%, shock 40%), not fixed numbers:
+3 ppm is fine at stabilizer 30 and too low at 80.
+
+**Bleach is converted, not assumed.** Pool chlorine is sold by trade percent
+(g/100 mL); bleach is labeled by weight percent of sodium hypochlorite. The
+conversion goes through molar masses and density, anchored to a published
+reference point.
+
+**The planner simulates the water.** Each step is planned against the water
+the earlier steps leave behind: acid lowers alkalinity, baking soda nudges
+pH, dichlor adds stabilizer, a drain dilutes everything. So the chlorine
+target is set for the stabilizer the pool will have at the end, and a
+conflict like "pH high, alkalinity low" is resolved by order (baking soda
+first), not by a special case. The order and limits came from a design
+record reviewed against five years of residential pool service.
+
+**Safety is tested, not displayed.** Acid and chlorine are never in the same
+step and at least 5 minutes apart at opposite ends; no dose exceeds its
+staging limit; every addition has a wait; nothing adds calcium to scaling
+water or chlorine above shock level. These are asserted over 1,000 seeded
+random water tests as well as hand-picked cases. The random tests found one
+real bug: water with almost no carbonate alkalinity crashed the balance
+calculation partway through a plan.
+
+**Bad input stops, it doesn't guess.** Impossible readings throw a
+`RangeError` naming the field; the planner turns readings that can't all be
+right (a stabilizer reading larger than the alkalinity) into "retest", and
+after a drain with unknown hose water it leaves alkalinity and calcium alone
+rather than dosing from an assumption.
 
 ## Development
 

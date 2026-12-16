@@ -35,7 +35,7 @@ describe("acidToLowerPh", () => {
   it("the alkalinity it reports dropping is exactly what that much acid neutralizes", () => {
     const dose = acidToLowerPh({ ...BASE, totalAlkalinity: 110, cyanuricAcid: 50 }, MURIATIC);
     const sameAcid = acidToLowerAlkalinity(BASE.poolGallons, dose.totalAlkalinityDrop, MURIATIC);
-    expect("milliliters" in sameAcid && sameAcid.milliliters).toBeCloseTo(dose.volume!.milliliters, 6);
+    expect(sameAcid.volume!.milliliters).toBeCloseTo(dose.volume!.milliliters, 6);
   });
 
   it("needs nothing when the pH is already at the target", () => {
@@ -88,7 +88,16 @@ describe("acidToLowerAlkalinity", () => {
   it("about one quart of 31.45% muriatic lowers 10,000 gal by 12.5 ppm", () => {
     // 12.5 ppm as CaCO3 = 0.2498 meq/L × 37,854 L = 9.455 eq ÷ 9.971 eq/L = 948 mL = 32.1 fl oz
     const amount = acidToLowerAlkalinity(10_000, 12.5, MURIATIC);
-    expect("fluidOunces" in amount && amount.fluidOunces).toBeCloseTo(32.06, 2);
+    expect(amount.volume!.fluidOunces).toBeCloseTo(32.06, 2);
+    expect(amount.mass).toBeUndefined();
+    expect(amount.product).toBe(MURIATIC);
+  });
+
+  it("gives dry acid by weight", () => {
+    const amount = acidToLowerAlkalinity(10_000, 12.5, ACID_PRODUCTS.dryAcid);
+    expect(amount.volume).toBeUndefined();
+    // 9.455 eq × 120.06 g/mol ÷ 0.932 = 1,218 g = 2.69 lb
+    expect(amount.mass!.pounds).toBeCloseTo(2.685, 2);
   });
 
   it("rejects a negative drop", () => {
