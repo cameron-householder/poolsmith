@@ -17,17 +17,18 @@ npm workspaces monorepo, TypeScript only (no `.js` source files).
 | Path | What |
 |---|---|
 | `packages/chem` | `@poolsmith/chem`: pool volume, chemical dosing, water balance. MIT. |
-| `apps/web` | Homeowner app. Not created yet: comes after the stack decision record. |
+| `apps/web` | `@poolsmith/web`: homeowner app (Next.js, Tailwind, Geist). Tokens live in `src/app/globals.css`; `src/test/contrast.test.ts` fails if any color pairing drops below WCAG AA. Imports the engine's built output, so build `packages/chem` first. |
 | `docs/decisions/` | One short record per real decision: the options, the choice, why. |
 
 ```bash
 npm ci
 npm test          # vitest, every workspace
+npm run build      # builds packages/chem first; the app imports its dist
 npm run typecheck
-npm run build
+npm run lint       # apps/web
 ```
 
-CI (`.github/workflows/ci.yml`) runs typecheck, tests and build on Node 22 and 24. Get it green locally before pushing.
+CI (`.github/workflows/ci.yml`) runs build, typecheck, lint, format check and tests on Node 22 and 24. Get it green locally before pushing.
 
 ## The chemistry engine
 

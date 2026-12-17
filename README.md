@@ -11,7 +11,7 @@ It's built by a former pool tech, after five years on routes in California.
 | Path | What it is | Status |
 |---|---|---|
 | [`packages/chem`](packages/chem) | Water chemistry engine: pool volume, chemical dosing and water balance (LSI), tested against published reference values | In progress |
-| `apps/web` | Homeowner app: pool profile, test log, dosing, history, Oklahoma season guides | Planned |
+| [`apps/web`](apps/web) | Homeowner app: pool profile, test log, dosing, history, Oklahoma season guides | Scaffolded: tokens, fonts, engine wired in |
 
 ## Roadmap
 

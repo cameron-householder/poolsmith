@@ -25,7 +25,7 @@ From the project plan and `docs/DESIGN.md`:
 
 | Area | Choice | Version | Why |
 |---|---|---|---|
-| Language | TypeScript, strict | 7.0 | Same settings as the engine (`tsconfig.base.json`) |
+| Language | TypeScript, strict | 6.0 | Same settings as the engine (`tsconfig.base.json`). Not 7.0: ESLint's TypeScript tooling needs the JavaScript compiler API, which 7.0 doesn't have yet (see "Built (Dec 17)") |
 | Framework | Next.js, App Router | 16.5 | Server-rendered pages for search traffic; server actions for writes; one deploy for pages and API. Already known, so the time goes into the product |
 | UI | React | 19.3 | Comes with Next.js |
 | Styling | Tailwind CSS | 4.3 | Tokens defined once in the theme (`docs/DESIGN.md` §2); no hand-written CSS per screen |
@@ -101,3 +101,18 @@ tier cover the pilot. The domain (about $15 a year) is bought before Gate B.
   year. The engine and the product carry the interview story.
 - **Installable web app** (manifest, icons): added once the logo symbol
   exists (`0003-look.md`), since the icons are part of the brand.
+
+## Built (Dec 17)
+
+`apps/web` exists: Next.js 16.5, React 19.3, Tailwind 4.3, Geist, the
+`0003-look.md` tokens in `src/app/globals.css` (light and dark), and the
+engine imported as a workspace dependency. Every dependency in the table above
+is installed except Resend (Phase 2). Playwright is installed; its config
+and first flow come with the first screen worth testing.
+
+One change from the table: **TypeScript is 6.0, workspace-wide, not 7.0.**
+TypeScript 7 is the native compiler and has no JavaScript API. `typescript-eslint`
+(which `eslint-config-next` requires) loads that API and crashed on startup
+(`Cannot read properties of undefined (reading 'Intrinsic')`). Both versions
+check the same strict settings; the engine's 172 tests and typecheck pass on
+6.0. Move back to 7 once `typescript-eslint` supports it.

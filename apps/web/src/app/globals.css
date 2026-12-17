@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+/*
+ * Poolsmith tokens: docs/decisions/0003-look.md and docs/DESIGN.md section 2.
+ * This file is the single source. src/test/contrast.test.ts reads it and fails
+ * the build if any text or graphic pairing drops below its WCAG AA minimum.
+ */
+:root {
+  --bg: #fbfaf7;
+  --surface: #ffffff;
+  --sunken: #f3efe6;
+  --border: #d9d3c4;
+  --border-input: #7c8d94;
+  --ink: #14262e;
+  --muted: #4a5a62;
+  --primary: #0b6e78;
+  --primary-hover: #095a63;
+  --on-primary: #ffffff;
+  --accent: #12899a;
+  --good: #1b7f46;
+  --caution: #8f5206;
+  --danger: #b42318;
+  --info: #1d6fa5;
+  --chart-2: #8a5a00;
+  --chart-3: #4a5a9e;
+  --chart-4: #9a3f5e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e1a1f;
+    --surface: #15262d;
+    --sunken: #0a1317;
+    --border: #2e4852;
+    --border-input: #6b8590;
+    --ink: #e8f0f2;
+    --muted: #9db2b9;
+    --primary: #4fc3cf;
+    --primary-hover: #7ad3dc;
+    --on-primary: #06262b;
+    --accent: #2bb3c4;
+    --good: #4cc38a;
+    --caution: #f0b74a;
+    --danger: #f28b82;
+    --info: #6bb5e8;
+    --chart-2: #f0b74a;
+    --chart-3: #8fa2f0;
+    --chart-4: #f08fb0;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-border: var(--border);
+  --color-border-input: var(--border-input);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-accent: var(--accent);
+  --color-good: var(--good);
+  --color-caution: var(--caution);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
