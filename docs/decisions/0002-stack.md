@@ -99,5 +99,5 @@ tier cover the pilot. The domain (about $15 a year) is bought before Gate B.
 - **Lint and format:** ESLint with Next.js's config, plus Prettier.
 - **Framework:** stay on Next.js rather than learn a new framework this
   year. The engine and the product carry the interview story.
-- **Installable web app** (manifest, icons): added with the look record,
-  since the icons are part of the brand.
+- **Installable web app** (manifest, icons): added once the logo symbol
+  exists (`0003-look.md`), since the icons are part of the brand.
