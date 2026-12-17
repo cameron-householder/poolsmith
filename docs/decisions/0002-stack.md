@@ -108,7 +108,7 @@ tier cover the pilot. The domain (about $15 a year) is bought before Gate B.
 `0003-look.md` tokens in `src/app/globals.css` (light and dark), and the
 engine imported as a workspace dependency. Every dependency in the table above
 is installed except Resend (Phase 2). Playwright is installed; its config
-and first flow come with the first screen worth testing.
+and first flow (the pool profile, on a phone and a desktop screen) arrived with that screen. The pool is kept in the browser's local storage until the Supabase step; `features/pool/storage.ts` is the only file that changes then.
 
 One change from the table: **TypeScript is 6.0, workspace-wide, not 7.0.**
 TypeScript 7 is the native compiler and has no JavaScript API. `typescript-eslint`
