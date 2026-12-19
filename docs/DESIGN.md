@@ -75,7 +75,7 @@ The look (palette, type, brand) is decided separately and recorded in `docs/deci
 - A value that can't be changed here isn't shown as a field. Show it as text, with where to change it.
 - Use the right keyboard on phones: numeric for readings, email for email, tel for phone numbers.
 - Dates use a date picker, never a bare browser date input.
-- Readings accept what test kits produce: decimals for pH, whole numbers for ppm. Out-of-range values are flagged at the field, before the form is sent.
+- Readings accept what test kits produce: decimals for pH and free chlorine (kits read free chlorine in halves, like 1.5 ppm), whole numbers for every other ppm reading and for temperature. Out-of-range values are flagged at the field, before the form is sent.
 
 ## 9. Lists, tables and history
 

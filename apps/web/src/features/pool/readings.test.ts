@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  READING_SPECS,
   assessReadings,
   formatReading,
   emptyTestForm,
@@ -96,6 +97,15 @@ describe("validateTestForm", () => {
     const result = validateTestForm(form({ pH: "12", totalAlkalinity: "x" }), false);
     if (result.ok) throw new Error("should be refused");
     expect(Object.keys(result.errors).sort()).toEqual(["pH", "totalAlkalinity"]);
+  });
+});
+
+// docs/DESIGN.md §8 names exactly these two as decimal readings. If this list changes, change that
+// line too.
+describe("which readings take decimals", () => {
+  it("is pH and free chlorine only", () => {
+    const decimal = READING_SPECS.filter((s) => !s.whole).map((s) => s.key);
+    expect(decimal).toEqual(["pH", "freeChlorine"]);
   });
 });
 
