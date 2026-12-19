@@ -16,7 +16,7 @@ The repo is public, so keys never go in it.
    ```bash
    npx supabase login
    npx supabase link --project-ref <your project ref>
-   npx supabase db push
+   npx supabase db push --remote
    ```
 4. Put the project URL and the **publishable (anon) key** in `apps/web/.env.local`. This file is
    ignored by git. Never use the service-role key in the browser or commit it.
