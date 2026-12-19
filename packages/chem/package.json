@@ -1,6 +1,6 @@
 {
   "name": "@poolsmith/chem",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Pool water chemistry in TypeScript: pool volume, dosing, target ranges, water balance and an ordered treatment plan, with every formula tested against a hand calculation or published reference.",
   "license": "MIT",

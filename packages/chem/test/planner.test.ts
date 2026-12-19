@@ -376,3 +376,38 @@ describe("every plan, for 1,000 random tests", () => {
     }
   });
 });
+
+// ── Units: every number a person reads comes with its unit (docs/DESIGN.md §11) ──
+
+describe("every number in the plan's words carries its unit", () => {
+  it("the don't-swim stop", () => {
+    // Stabilizer 40 → shock level 40% = 16 ppm, ideal top 15% = 6 ppm.
+    const plan = planTreatment({ pool: POOL, test: { ...GOOD, freeChlorine: 25 } });
+    expect(plan.stop?.reason).toBe(
+      "Free chlorine is 25 ppm, above the 16 ppm shock level for this stabilizer. Don't swim, and don't add chlorine, until it drops below 6 ppm.",
+    );
+  });
+
+  it("the retest stop names the reading's unit", () => {
+    const ppm = planTreatment({ pool: POOL, test: { ...GOOD, freeChlorine: -2 } });
+    expect(ppm.stop?.reason).toBe("The free chlorine reading of -2 ppm isn't possible in a pool. Retest it.");
+    const temperature = planTreatment({ pool: POOL, test: { ...GOOD, temperatureF: 20 } });
+    expect(temperature.stop?.reason).toContain("of 20 °F isn't possible");
+  });
+
+  it("the shock-level retest for a green pool", () => {
+    const plan = planTreatment({ pool: POOL, condition: "green", test: { ...GOOD, freeChlorine: 0 } });
+    const retest = plan.steps.find((s) => s.action === "retest");
+    expect(retest?.reason).toContain("bring it back to 16 ppm each time");
+  });
+
+  it("the notes on readings left alone", () => {
+    const plan = planTreatment({
+      pool: POOL,
+      // Acceptable but not ideal: left alone, with a note. Alkalinity ideal 80–120, stabilizer 30–50.
+      test: { ...GOOD, totalAlkalinity: 140, cyanuricAcid: 70 },
+    });
+    expect(plan.notes.length).toBe(2);
+    for (const note of plan.notes) expect(note).toMatch(/ is OK at \d+ ppm, though \d+–\d+ ppm is ideal\./);
+  });
+});

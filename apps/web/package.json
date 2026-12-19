@@ -18,7 +18,7 @@
     "test:remote": "vitest run --config vitest.remote.config.ts"
   },
   "dependencies": {
-    "@poolsmith/chem": "0.2.0",
+    "@poolsmith/chem": "0.2.1",
     "@radix-ui/react-slot": "^1.5.3",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.1",

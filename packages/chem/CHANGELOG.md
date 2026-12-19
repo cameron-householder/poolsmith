@@ -3,6 +3,16 @@
 All notable changes to `@poolsmith/chem`. Versions follow semantic versioning;
 before 1.0, a minor version may change the API.
 
+## 0.2.1 — 2026-12-19
+
+### Fixed
+
+- **Units in the plan's own words.** Four messages quoted readings without their unit:
+  the don't-swim stop ("Free chlorine is 20, above the 16 shock level…"), the retest stop for an
+  impossible reading, the shock-level retest line for a green pool, and the notes on readings left
+  alone. They now read "20 ppm", "16 ppm", "°F" and so on. Wording only: no dose, step or stop
+  changed. Found while building the plan screen, whose rule is that every reading shows its unit.
+
 ## 0.2.0 — 2026-12-15
 
 The engine is ready for the app: it can take a pool and one water test and

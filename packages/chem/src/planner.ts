@@ -185,6 +185,11 @@ export function planTreatment(request: PlanRequest): TreatmentPlan {
 }
 
 /** Readings that can't all be right. Returns the reason, or undefined when they're usable. */
+/** The unit a checked reading is quoted in, with its leading space. */
+function unitOf(name: keyof WaterReadings): string {
+  return name === "temperatureF" ? " °F" : " ppm";
+}
+
 function checkReadings(test: WaterReadings): string | undefined {
   const checks: [keyof WaterReadings, number, number][] = [
     ["freeChlorine", 0, 50],
@@ -199,7 +204,7 @@ function checkReadings(test: WaterReadings): string | undefined {
     const value = test[name];
     if (value === undefined) continue;
     if (!Number.isFinite(value) || value < min || value > max) {
-      return `The ${label(name)} reading of ${value} isn't possible in a pool. Retest it.`;
+      return `The ${label(name)} reading of ${value}${unitOf(name)} isn't possible in a pool. Retest it.`;
     }
   }
   if (test.pH !== undefined && (!Number.isFinite(test.pH) || test.pH < 6.8 || test.pH > 8.6)) {
@@ -601,7 +606,7 @@ class PlanBuilder {
     if (fc > range.max) {
       this.stop = {
         kind: "dontSwim",
-        reason: `Free chlorine is ${round(fc, 1)}, above the ${range.max} shock level for this stabilizer. Don't swim, and don't add chlorine, until it drops below ${range.idealMax}.`,
+        reason: `Free chlorine is ${round(fc, 1)} ppm, above the ${range.max} ppm shock level for this stabilizer. Don't swim, and don't add chlorine, until it drops below ${range.idealMax} ppm.`,
       };
       return;
     }
@@ -647,7 +652,7 @@ class PlanBuilder {
       this.followUpSteps.push({
         action: "retest",
         fixes: "freeChlorine",
-        reason: `Retest free chlorine morning and evening, and add chlorine to bring it back to ${range.max} each time, until the water is clear and loses less than 1 ppm overnight.`,
+        reason: `Retest free chlorine morning and evening, and add chlorine to bring it back to ${range.max} ppm each time, until the water is clear and loses less than 1 ppm overnight.`,
         waitMinutes: MINUTES.hour * 4,
       });
       this.offerPro =
@@ -677,7 +682,7 @@ class PlanBuilder {
           reading === "cyanuricAcid" && value > range.idealMax
             ? "It comes down as water is replaced over the season; liquid chlorine keeps it from rising."
             : "Left alone: nudging it causes more swings than it fixes.";
-        this.notes.push(`${LABEL[reading]} is OK at ${Math.round(value)}, though ${range.idealMin}–${range.idealMax} is ideal. ${why}`);
+        this.notes.push(`${LABEL[reading]} is OK at ${Math.round(value)} ppm, though ${range.idealMin}–${range.idealMax} ppm is ideal. ${why}`);
       }
     }
   }
