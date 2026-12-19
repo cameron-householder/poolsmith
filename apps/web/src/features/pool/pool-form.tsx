@@ -20,12 +20,13 @@ import {
   type PoolForm,
   type PoolRecord,
 } from "./model";
-import { savePool } from "./storage";
+import { savePool } from "./store";
 
 const HINTS: Partial<Record<FieldName, string>> = {
   constantFt: "If the floor slopes, choose “Shallow to deep” above.",
   widestFt: "Across the widest part of the bowl.",
   narrowestFt: "Across the narrowest part.",
+  zipCode: "Helps us find pool pros near you later. You can leave it blank.",
 };
 
 /** Create or edit the pool. `initial` is the starting form; `onCancel` is where Cancel goes. */
@@ -43,7 +44,8 @@ export function PoolFormScreen({
   const [form, setForm] = useState(initial);
   const [touched, setTouched] = useState<Set<FieldName>>(new Set());
   const [submitted, setSubmitted] = useState(false);
-  const [saveFailed, setSaveFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
 
   const result = validateForm(form);
@@ -53,7 +55,7 @@ export function PoolFormScreen({
 
   const set = <K extends FieldName>(name: K, value: PoolForm[K]) => {
     setForm((f) => ({ ...f, [name]: value }));
-    setSaveFailed(false);
+    setSaveError(null);
   };
 
   const number = (name: FieldName) => ({
@@ -69,7 +71,7 @@ export function PoolFormScreen({
     onBlur: () => setTouched((t) => new Set(t).add(name)),
   });
 
-  function onSubmit(event: FormEvent) {
+  async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setSubmitted(true);
     if (!result.ok) {
@@ -79,8 +81,15 @@ export function PoolFormScreen({
       );
       return;
     }
-    if (savePool(result.pool)) onSaved();
-    else setSaveFailed(true);
+    if (saving) return;
+    setSaving(true);
+    const saved = await savePool(result.pool);
+    if (saved.ok) {
+      onSaved();
+    } else {
+      setSaving(false);
+      setSaveError(saved.message);
+    }
   }
 
   return (
@@ -167,6 +176,18 @@ export function PoolFormScreen({
         ]}
       />
 
+      <Field
+        label="ZIP code"
+        autoComplete="postal-code"
+        inputMode="numeric"
+        maxLength={5}
+        hint={HINTS.zipCode}
+        value={form.zipCode}
+        error={shown("zipCode")}
+        onChange={(e) => set("zipCode", e.target.value)}
+        onBlur={() => setTouched((t) => new Set(t).add("zipCode"))}
+      />
+
       <p aria-live="polite" className="border-border border-t pt-4">
         {preview ? (
           <>
@@ -181,12 +202,7 @@ export function PoolFormScreen({
         )}
       </p>
 
-      {saveFailed && (
-        <Banner>
-          We couldn&apos;t save your pool in this browser. Private browsing can cause this. Try a
-          normal window.
-        </Banner>
-      )}
+      {saveError && <Banner>{saveError}</Banner>}
 
       <FormActions
         cancel={
@@ -200,7 +216,11 @@ export function PoolFormScreen({
             </Button>
           )
         }
-        main={<Button type="submit">Save pool</Button>}
+        main={
+          <Button type="submit" busy={saving}>
+            Save pool
+          </Button>
+        }
       />
     </form>
   );

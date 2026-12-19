@@ -22,14 +22,28 @@ The repo is public, so keys never go in it.
    ignored by git. Never use the service-role key in the browser or commit it.
    ```
    NEXT_PUBLIC_SUPABASE_URL=...
-   NEXT_PUBLIC_SUPABASE_ANON_KEY=...
+   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=...
    ```
 
-## After the first push: check by hand once
+## After the first push: check the real thing once
 
-The tests stand in for Supabase's auth service, so check the real thing once. In the SQL editor,
-or with two anonymous sessions from the app, confirm that a pool created by one session is not
-visible to another, and that a visitor with no session cannot read `pools`.
+The in-process tests stand in for Supabase's auth service, so run the same two-user check against
+the real project. With the keys in `apps/web/.env.local`:
+
+```bash
+npm run test:remote -w @poolsmith/web
+```
+
+It signs in two anonymous users, creates one pool, tries to reach it from the other session and from
+a visitor with no session, and deletes the pool. It leaves two anonymous users behind (harmless;
+they count as monthly active users). It never runs in CI or `npm test`. If it says anonymous
+sign-ins are disabled, turn on **Authentication → Sign In / Providers → Allow anonymous sign-ins**
+and **save**.
+
+## Without keys
+
+With no keys the app stores the pool in the browser instead (no account, nothing leaves the
+device). Tests run this way, so they never touch the real project.
 
 ## Changing the schema
 

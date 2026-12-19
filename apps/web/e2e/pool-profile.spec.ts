@@ -25,6 +25,12 @@ test.describe("pool profile", () => {
     await page.getByLabel("Length").blur();
     await expect(page.getByText("Length should be between 1 and 200 ft.")).toBeVisible();
 
+    // A ZIP code is optional, but when given it must be five digits.
+    await page.getByLabel("ZIP code").fill("7303");
+    await page.getByLabel("ZIP code").blur();
+    await expect(page.getByText("Enter a 5-digit ZIP code")).toBeVisible();
+    await page.getByLabel("ZIP code").fill("73034");
+
     await page.getByLabel("Pool name").fill("Backyard pool");
     await page.getByLabel("Length").fill("30");
     await page.getByLabel("Width").fill("15");
@@ -38,6 +44,7 @@ test.describe("pool profile", () => {
     // The profile: name, volume with its unit, and what to aim for with units.
     await expect(page.getByRole("heading", { level: 1, name: "Backyard pool" })).toBeVisible();
     await expect(page.getByTestId("volume")).toHaveText("16,800 gallons");
+    await expect(page.getByText("73034")).toBeVisible();
     await expect(page.getByTestId("aim-pH")).toHaveText("7.4–7.6 pH");
     await expect(page.getByTestId("aim-totalAlkalinity")).toHaveText("80–120 ppm");
     await expect(page.getByTestId("aim-calciumHardness")).toHaveText("250–450 ppm");

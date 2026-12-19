@@ -57,6 +57,7 @@ export function PoolSummary({ pool, onEdit }: { pool: PoolRecord; onEdit: () => 
     ["Depth", describeDepth(pool)],
     ["Surface", SURFACE_LABELS[pool.surface]],
     ["Sanitizer", SANITIZER_LABELS[pool.sanitizer]],
+    ...(pool.zipCode ? ([["ZIP code", pool.zipCode]] as [string, string][]) : []),
   ];
 
   return (

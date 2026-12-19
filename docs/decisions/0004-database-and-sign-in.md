@@ -35,9 +35,13 @@ than it is wide. The engine and forms stay stricter and explain how to fix an en
 only refuses nonsense. The cost is that a new shape needs a migration, which is fine: a new
 shape needs engine work anyway.
 
-**4. Gallons is stored, computed by the engine.** The volume formula lives once, in
-`packages/chem`. Copying it into SQL would break "derive, don't copy" and risk two answers. The
-server action recomputes gallons with the engine before it writes, so a phone cannot send its own.
+**4. Gallons is stored, computed by the engine in the app.** The volume formula lives once, in
+`packages/chem`. Copying it into SQL would break "derive, don't copy" and risk two answers, so the
+app computes gallons with the engine and the table only range-checks it. **Amended Dec 19:** an
+earlier draft said a server action would recompute gallons on every save. Only the owner reads
+their own gallons today, so a wrong figure can mislead only themselves, and the extra server hop
+bought nothing yet. The rule moves to the point where someone else depends on it: **Phase 2's
+request action recomputes gallons from the outline before it emails a company.**
 
 **5. A test stores its plan and the engine version.** The plan is saved as it was shown, so
 history never changes under the person when the engine improves, and a check ties every plan to
@@ -63,6 +67,14 @@ two made-up users and checks that:
 Only Supabase's own parts are stood in for (the two roles, `auth.users`, and `auth.uid()`
 reading the JWT claim). Limit: it does not exercise Supabase's real auth service, so the first run
 against the real project should repeat the two-user check by hand once (`supabase/README.md`).
+
+## Before launch
+
+- **Captcha on anonymous sign-in** (Cloudflare Turnstile, free). Without it a bot can create
+  thousands of anonymous users, which bloats the database and counts toward the free plan's monthly
+  active users. Needs a widget in the app, so it is built with the sign-in code and switched on in
+  the dashboard after. Until then Supabase's per-IP rate limit applies.
+- **People are signed in on first save, not on page load**, so visitors who only look create no user.
 
 ## Alternatives considered
 

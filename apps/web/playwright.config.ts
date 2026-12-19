@@ -9,6 +9,9 @@ const PORT = 3100;
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
+  // Each worker runs a browser and an accessibility scan; Playwright's default (half the cores)
+  // ran a many-core machine out of memory.
+  workers: 4,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
@@ -22,6 +25,9 @@ export default defineConfig({
       ? `npx next start -p ${PORT}`
       : `npm run build && npx next start -p ${PORT}`,
     url: `http://localhost:${PORT}`,
+    // Tests use the browser-storage backend, never the real database, even when .env.local has
+    // the project keys: an empty value here wins over the file.
+    env: { NEXT_PUBLIC_SUPABASE_URL: "", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "" },
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,
   },

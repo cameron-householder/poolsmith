@@ -7,7 +7,7 @@ import {
   volumeOf,
   type PoolForm,
 } from "./model";
-import { parseStored } from "./storage";
+import { parseStored } from "./local-backend";
 
 const rectangle: PoolForm = {
   ...emptyForm,
@@ -131,6 +131,7 @@ describe("editing and storage", () => {
     expect(parseStored(JSON.stringify(result.pool))).toEqual({
       status: "ready",
       pool: result.pool,
+      id: null,
     });
     expect(parseStored(null)).toEqual({ status: "empty" });
   });
@@ -159,6 +160,31 @@ describe("editing and storage", () => {
       }),
     ],
   ])("treats %s as damaged data, never as a pool", (_label, raw) => {
-    expect(parseStored(raw)).toEqual({ status: "error" });
+    expect(parseStored(raw)).toEqual({ status: "error", recovery: "reset" });
+  });
+});
+
+describe("ZIP code", () => {
+  it("is optional", () => {
+    const result = validateForm(rectangle);
+    expect(result.ok && result.pool.zipCode).toBeFalsy();
+  });
+
+  it("is kept when it is five digits, trimmed", () => {
+    const result = validateForm({ ...rectangle, zipCode: " 73034 " });
+    expect(result.ok && result.pool.zipCode).toBe("73034");
+  });
+
+  it.each(["7303", "730345", "7303A", "73034-1234"])("rejects %s", (zip) => {
+    const result = validateForm({ ...rectangle, zipCode: zip });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.errors.zipCode).toContain("5-digit ZIP code");
+  });
+
+  it("survives editing and storage", () => {
+    const result = validateForm({ ...rectangle, zipCode: "73034" });
+    if (!result.ok) throw new Error("form should be valid");
+    expect(validateForm(formFromPool(result.pool))).toEqual(result);
+    expect(parseStored(JSON.stringify(result.pool))).toMatchObject({ status: "ready" });
   });
 });

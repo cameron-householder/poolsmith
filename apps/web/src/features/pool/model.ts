@@ -14,6 +14,8 @@ export interface PoolRecord {
   depth: PoolDepth;
   surface: Surface;
   sanitizer: Sanitizer;
+  /** Five digits. Optional now; Phase 2 uses it to find a pool pro who serves the area. */
+  zipCode?: string | undefined;
 }
 
 const feet = z.number().positive();
@@ -35,6 +37,10 @@ export const poolRecordSchema = z.object({
   depth: z.union([z.object({ constantFt: feet }), z.object({ shallowFt: feet, deepFt: feet })]),
   surface: z.enum(["plaster", "vinyl", "fiberglass"]),
   sanitizer: z.enum(["chlorine", "salt"]),
+  zipCode: z
+    .string()
+    .regex(/^[0-9]{5}$/)
+    .optional(),
 });
 
 // ── The form ────────────────────────────────────────────────────────────────
@@ -57,6 +63,7 @@ export interface PoolForm {
   deepFt: string;
   surface: Surface;
   sanitizer: Sanitizer;
+  zipCode: string;
 }
 
 export type FieldName = keyof PoolForm;
@@ -76,6 +83,7 @@ export const emptyForm: PoolForm = {
   deepFt: "",
   surface: "plaster",
   sanitizer: "chlorine",
+  zipCode: "",
 };
 
 /** The fields that matter for a shape, in the order they appear. */
@@ -93,6 +101,7 @@ export const DEPTH_FIELDS: Record<DepthKind, FieldName[]> = {
 
 export const FIELD_LABELS: Partial<Record<FieldName, string>> = {
   name: "Pool name",
+  zipCode: "ZIP code",
   lengthFt: "Length",
   widthFt: "Width",
   diameterFt: "Diameter",
@@ -141,6 +150,11 @@ export function validateForm(form: PoolForm): FormResult {
     return result;
   };
 
+  const zipCode = form.zipCode.trim();
+  if (zipCode !== "" && !/^[0-9]{5}$/.test(zipCode)) {
+    errors.zipCode = "Enter a 5-digit ZIP code, like 73034, or leave it blank.";
+  }
+
   let outline: PoolShape | undefined;
   switch (form.shape) {
     case "rectangle":
@@ -181,7 +195,14 @@ export function validateForm(form: PoolForm): FormResult {
   if (Object.keys(errors).length > 0 || !outline) return { ok: false, errors };
   return {
     ok: true,
-    pool: { name, outline, depth, surface: form.surface, sanitizer: form.sanitizer },
+    pool: {
+      name,
+      outline,
+      depth,
+      surface: form.surface,
+      sanitizer: form.sanitizer,
+      ...(zipCode !== "" && { zipCode }),
+    },
   };
 }
 
@@ -193,6 +214,7 @@ export function formFromPool(pool: PoolRecord): PoolForm {
     shape: pool.outline.shape,
     surface: pool.surface,
     sanitizer: pool.sanitizer,
+    zipCode: pool.zipCode ?? "",
   };
   const o = pool.outline;
   switch (o.shape) {
