@@ -132,6 +132,7 @@ describe("editing and storage", () => {
       status: "ready",
       pool: result.pool,
       id: null,
+      latestTest: null,
     });
     expect(parseStored(null)).toEqual({ status: "empty" });
   });

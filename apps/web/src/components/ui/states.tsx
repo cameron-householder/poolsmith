@@ -1,4 +1,4 @@
-import { TriangleAlert } from "lucide-react";
+import { TriangleAlert, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
 /** Grey shapes where content will be, at least three rows (docs/DESIGN.md §9). */
@@ -44,5 +44,27 @@ export function Banner({ children }: { children: ReactNode }) {
       <TriangleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
       <span>{children}</span>
     </p>
+  );
+}
+
+/** Nothing here yet: an icon, one sentence, and the next step as a button (docs/DESIGN.md §9). */
+export function EmptyState({
+  icon: Icon,
+  title,
+  children,
+  action,
+}: {
+  icon: LucideIcon;
+  title: string;
+  children: ReactNode;
+  action: ReactNode;
+}) {
+  return (
+    <div className="border-border grid justify-items-start gap-3 rounded-lg border p-4">
+      <Icon aria-hidden className="text-muted size-8" />
+      <p className="text-section-title">{title}</p>
+      <p className="text-muted">{children}</p>
+      <div>{action}</div>
+    </div>
   );
 }

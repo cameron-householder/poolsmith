@@ -11,6 +11,7 @@ export function Field({
   required,
   unit,
   hint,
+  note,
   error,
   ...input
 }: {
@@ -19,12 +20,17 @@ export function Field({
   /** Shown inside the field's right edge: "ft", "ppm". */
   unit?: string | undefined;
   hint?: ReactNode | undefined;
+  /** Live feedback under the input, such as a reading's status. */
+  note?: ReactNode | undefined;
   error?: string | undefined;
 } & Omit<InputHTMLAttributes<HTMLInputElement>, "required" | "className" | "id">) {
   const id = useId();
   const hintId = `${id}-hint`;
   const errorId = `${id}-error`;
-  const describedBy = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(" ");
+  const noteId = `${id}-note`;
+  const describedBy = [hint ? hintId : null, note ? noteId : null, error ? errorId : null]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <div>
@@ -58,6 +64,11 @@ export function Field({
           </span>
         )}
       </div>
+      {note && (
+        <div id={noteId} className="mt-2">
+          {note}
+        </div>
+      )}
       {hint && (
         <p id={hintId} className="text-muted text-small mt-1">
           {hint}

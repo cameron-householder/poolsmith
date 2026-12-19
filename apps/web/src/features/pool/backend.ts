@@ -1,11 +1,12 @@
 import type { PoolRecord } from "./model";
+import type { Readings, SavedTest } from "./readings";
 
 /** What the pool screen knows about the saved pool. */
 export type PoolState =
   | { status: "loading" }
   | { status: "empty" }
   /** `id` is the database id; null when the pool lives only in this browser. */
-  | { status: "ready"; pool: PoolRecord; id: string | null }
+  | { status: "ready"; pool: PoolRecord; id: string | null; latestTest: SavedTest | null }
   /** `recovery`: "retry" when loading again may work, "reset" when the saved data is damaged. */
   | { status: "error"; recovery: "retry" | "reset" };
 
@@ -21,6 +22,8 @@ export type SaveResult = { ok: true } | { ok: false; message: string };
 export interface PoolBackend {
   load(): Promise<Loaded>;
   save(pool: PoolRecord, id: string | null): Promise<SaveResult>;
+  /** Saves a water test for the pool (`poolId` is null when the pool lives only in this browser). */
+  saveTest(poolId: string | null, readings: Readings): Promise<SaveResult>;
   /** Clears damaged saved data. */
   reset(): Promise<void>;
   /** Calls back when the saved pool may have changed elsewhere (another tab). */

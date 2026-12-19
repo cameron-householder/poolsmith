@@ -1,7 +1,11 @@
+import { format } from "date-fns";
+import Link from "next/link";
 import { Pencil } from "lucide-react";
 import { targetsFor, type Range, type Reading } from "@poolsmith/chem";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
+import { ReadingResults } from "./reading-results";
+import type { SavedTest } from "./readings";
 import {
   SANITIZER_LABELS,
   SHAPE_LABELS,
@@ -49,7 +53,15 @@ function idealText(range: Range): string {
   return range.unit === "ppm" ? `${span} ppm` : range.unit === "pH" ? `${span} pH` : span;
 }
 
-export function PoolSummary({ pool, onEdit }: { pool: PoolRecord; onEdit: () => void }) {
+export function PoolSummary({
+  pool,
+  latestTest,
+  onEdit,
+}: {
+  pool: PoolRecord;
+  latestTest: SavedTest | null;
+  onEdit: () => void;
+}) {
   const targets = targetsFor({ surface: pool.surface, sanitizer: pool.sanitizer });
   const rows: [string, string][] = [
     ["Shape", SHAPE_LABELS[pool.outline.shape]],
@@ -72,6 +84,29 @@ export function PoolSummary({ pool, onEdit }: { pool: PoolRecord; onEdit: () => 
           </Button>
         }
       />
+
+      <section aria-labelledby="latest" className="border-border border-t py-6">
+        <h2 id="latest" className="text-section-title">
+          Latest test
+        </h2>
+        {latestTest ? (
+          <>
+            <p className="text-muted mt-1">
+              {format(new Date(latestTest.testedAt), "MMM d, yyyy")}
+            </p>
+            <div className="mt-2">
+              <ReadingResults profile={pool} readings={latestTest.readings} />
+            </div>
+          </>
+        ) : (
+          <p className="text-muted mt-1">No tests yet. Log one to see where your water stands.</p>
+        )}
+        <div className="pt-4">
+          <Button asChild>
+            <Link href="/pool/test">Log a test</Link>
+          </Button>
+        </div>
+      </section>
 
       <section aria-labelledby="volume" className="border-border border-t py-6">
         <h2 id="volume" className="text-section-title">

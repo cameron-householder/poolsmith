@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { PoolBackend } from "./backend";
 import { volumeOf } from "./model";
 import { poolToRow, rowToPool } from "./rows";
+import { rowToTest, testToRow } from "./test-rows";
 
 /**
  * Keeps the pool in the database. The visitor is signed in anonymously the first time they save,
@@ -19,6 +20,8 @@ function db(): SupabaseClient {
   return client;
 }
 
+const SAVE_TEST_FAILED =
+  "We couldn't save your test. Check your connection and try again. Your readings are still on screen.";
 const SAVE_FAILED = "We couldn't save your pool. Check your connection and try again.";
 
 export const supabaseBackend: PoolBackend = {
@@ -38,9 +41,19 @@ export const supabaseBackend: PoolBackend = {
       const row = data[0] as Record<string, unknown> | undefined;
       if (!row) return { status: "empty" };
       const pool = rowToPool(row);
-      return pool
-        ? { status: "ready", pool, id: String(row.id) }
-        : { status: "error", recovery: "retry" };
+      if (!pool) return { status: "error", recovery: "retry" };
+
+      const id = String(row.id);
+      const tests = await db()
+        .from("water_tests")
+        .select("*")
+        .eq("pool_id", id)
+        .order("tested_at", { ascending: false })
+        .limit(1);
+      if (tests.error) return { status: "error", recovery: "retry" };
+      const latest = tests.data[0] as Record<string, unknown> | undefined;
+      const latestTest = latest ? rowToTest(latest) : null;
+      return { status: "ready", pool, id, latestTest };
     } catch {
       return { status: "error", recovery: "retry" };
     }
@@ -62,6 +75,19 @@ export const supabaseBackend: PoolBackend = {
       return error || !data?.length ? { ok: false, message: SAVE_FAILED } : { ok: true };
     } catch {
       return { ok: false, message: SAVE_FAILED };
+    }
+  },
+
+  async saveTest(poolId, readings) {
+    if (!poolId) return { ok: false, message: SAVE_TEST_FAILED };
+    try {
+      const { data, error } = await db()
+        .from("water_tests")
+        .insert(testToRow(poolId, readings))
+        .select("id");
+      return error || !data?.length ? { ok: false, message: SAVE_TEST_FAILED } : { ok: true };
+    } catch {
+      return { ok: false, message: SAVE_TEST_FAILED };
     }
   },
 

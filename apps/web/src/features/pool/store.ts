@@ -1,5 +1,6 @@
 import type { PoolBackend, PoolState, SaveResult } from "./backend";
 import type { PoolRecord } from "./model";
+import type { Readings } from "./readings";
 import { localBackend } from "./local-backend";
 import { supabaseBackend } from "./supabase-backend";
 
@@ -45,6 +46,15 @@ export const getServerSnapshot = (): PoolState => LOADING;
 /** Saves the pool (a new one, or the one already loaded), then shows what was saved. */
 export async function savePool(pool: PoolRecord): Promise<SaveResult> {
   const result = await backend.save(pool, state.status === "ready" ? state.id : null);
+  if (result.ok) await refresh();
+  return result;
+}
+
+/** Saves a water test for the loaded pool, then shows it as the latest. */
+export async function saveTest(readings: Readings): Promise<SaveResult> {
+  if (state.status !== "ready")
+    return { ok: false, message: "Set up your pool before logging a test." };
+  const result = await backend.saveTest(state.id, readings);
   if (result.ok) await refresh();
   return result;
 }

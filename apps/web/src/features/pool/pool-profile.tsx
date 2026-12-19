@@ -1,12 +1,12 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { Button } from "@/components/ui/button";
-import { ErrorState, Skeleton } from "@/components/ui/states";
+import { Skeleton } from "@/components/ui/states";
 import { emptyForm, formFromPool } from "./model";
 import { PoolFormScreen } from "./pool-form";
+import { PoolLoadError } from "./pool-load-error";
 import { PoolSummary } from "./pool-summary";
-import { getServerSnapshot, getSnapshot, refresh, resetPool, subscribe } from "./store";
+import { getServerSnapshot, getSnapshot, subscribe } from "./store";
 
 /** The pool profile screen: loading, set up, view, edit, and error. */
 export function PoolProfile() {
@@ -15,25 +15,7 @@ export function PoolProfile() {
   const [editing, setEditing] = useState(false);
 
   if (state.status === "loading") return <Skeleton />;
-
-  if (state.status === "error") {
-    return state.recovery === "reset" ? (
-      <ErrorState
-        title="We couldn't read your saved pool"
-        action={<Button onClick={() => void resetPool()}>Start over</Button>}
-      >
-        The saved details are damaged or unreadable. Starting over clears them so you can enter your
-        pool again.
-      </ErrorState>
-    ) : (
-      <ErrorState
-        title="We couldn't load your pool"
-        action={<Button onClick={() => void refresh()}>Try again</Button>}
-      >
-        Check your connection, then try again. Your pool is still saved.
-      </ErrorState>
-    );
-  }
+  if (state.status === "error") return <PoolLoadError recovery={state.recovery} />;
 
   if (state.status === "empty") {
     return <PoolFormScreen initial={emptyForm} editing={false} onSaved={() => setEditing(false)} />;
@@ -50,5 +32,7 @@ export function PoolProfile() {
     );
   }
 
-  return <PoolSummary pool={state.pool} onEdit={() => setEditing(true)} />;
+  return (
+    <PoolSummary pool={state.pool} latestTest={state.latestTest} onEdit={() => setEditing(true)} />
+  );
 }

@@ -1,0 +1,211 @@
+import { describe, expect, it } from "vitest";
+import {
+  assessReadings,
+  formatReading,
+  emptyTestForm,
+  formatBalance,
+  readingsSoFar,
+  validateTestForm,
+  type TestForm,
+} from "./readings";
+import { parseTests } from "./local-backend";
+
+const plasterChlorine = { surface: "plaster", sanitizer: "chlorine" } as const;
+const form = (change: Partial<TestForm>): TestForm => ({ ...emptyTestForm, ...change });
+
+describe("validateTestForm", () => {
+  it("turns typed text into readings", () => {
+    const result = validateTestForm(
+      form({ pH: "7.4", freeChlorine: "3", totalAlkalinity: "90" }),
+      false,
+    );
+    expect(result).toEqual({
+      ok: true,
+      readings: { pH: 7.4, freeChlorine: 3, totalAlkalinity: 90 },
+    });
+  });
+
+  it("needs at least one reading, but any one will do", () => {
+    const empty = validateTestForm(emptyTestForm, false);
+    expect(empty.ok).toBe(false);
+    if (!empty.ok) expect(empty.errors.form).toBe("Enter at least one reading from your test kit.");
+    expect(validateTestForm(form({ pH: "7.6" }), false).ok).toBe(true);
+  });
+
+  it("trims spaces and accepts a leading-dot decimal", () => {
+    const result = validateTestForm(form({ freeChlorine: " .5 " }), false);
+    expect(result).toEqual({ ok: true, readings: { freeChlorine: 0.5 } });
+  });
+
+  it.each([
+    ["pH", "5.9"],
+    ["pH", "9.1"],
+    ["freeChlorine", "101"],
+    ["totalAlkalinity", "0"],
+    ["totalAlkalinity", "501"],
+    ["calciumHardness", "2001"],
+    ["cyanuricAcid", "301"],
+    ["temperatureF", "31"],
+    ["temperatureF", "111"],
+  ] as const)("refuses %s = %s, which the engine would refuse", (key, value) => {
+    const result = validateTestForm(form({ [key]: value }), true);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.errors[key]).toContain("between");
+  });
+
+  it.each([
+    ["pH", "6"],
+    ["pH", "9"],
+    ["cyanuricAcid", "0"],
+    ["temperatureF", "110"],
+    ["salt", "10000"],
+  ] as const)("accepts the limit itself: %s = %s", (key, value) => {
+    expect(validateTestForm(form({ [key]: value }), true).ok).toBe(true);
+  });
+
+  it.each(["abc", "7,4", "-1", "1e2", "7.4.1"])("refuses %s as a number", (text) => {
+    expect(validateTestForm(form({ pH: text }), false).ok).toBe(false);
+  });
+
+  it("asks for whole numbers where kits report them, decimals where they don't", () => {
+    const whole = validateTestForm(form({ totalAlkalinity: "90.5" }), false);
+    expect(whole.ok).toBe(false);
+    if (!whole.ok) expect(whole.errors.totalAlkalinity).toContain("whole number");
+    expect(validateTestForm(form({ freeChlorine: "1.5", pH: "7.45" }), false).ok).toBe(true);
+  });
+
+  it("says what is wrong for a pH outside what can be advised", () => {
+    const result = validateTestForm(form({ pH: "5.5" }), false);
+    if (result.ok) throw new Error("should be refused");
+    expect(result.errors.pH).toBe(
+      "pH should be between 6 and 9. Retest to check. A reading outside that needs a pool pro.",
+    );
+  });
+
+  it("asks for salt only on a salt-system pool", () => {
+    expect(validateTestForm(form({ salt: "3200" }), true)).toEqual({
+      ok: true,
+      readings: { salt: 3200 },
+    });
+    // On a chlorine pool the salt box isn't there, so anything typed in it is ignored.
+    const ignored = validateTestForm(form({ salt: "3200", pH: "7.5" }), false);
+    expect(ignored).toEqual({ ok: true, readings: { pH: 7.5 } });
+  });
+
+  it("names every wrong field at once", () => {
+    const result = validateTestForm(form({ pH: "12", totalAlkalinity: "x" }), false);
+    if (result.ok) throw new Error("should be refused");
+    expect(Object.keys(result.errors).sort()).toEqual(["pH", "totalAlkalinity"]);
+  });
+});
+
+describe("readingsSoFar", () => {
+  it("keeps the valid readings and skips blank or wrong ones", () => {
+    expect(
+      readingsSoFar(form({ pH: "7.4", freeChlorine: "abc", totalAlkalinity: "" }), false),
+    ).toEqual({ pH: 7.4 });
+  });
+});
+
+describe("assessReadings", () => {
+  // Plaster pool on chlorine: pH acceptable 7.2–7.8, ideal 7.4–7.6; alkalinity ideal 80–120 ppm;
+  // free chlorine (stabilizer unknown, so the stabilizer target of 40) ideal 3–6 ppm.
+  it("marks a low pH low, with the engine's plain-words line", () => {
+    const { results } = assessReadings(plasterChlorine, {
+      pH: 7.0,
+      freeChlorine: 3,
+      totalAlkalinity: 90,
+    });
+    const byReading = Object.fromEntries(results.map((r) => [r.reading, r]));
+    expect(byReading.pH).toMatchObject({
+      status: "low",
+      ideal: false,
+      message: "pH is low at 7.0. Aim for 7.4–7.6.",
+    });
+    expect(byReading.freeChlorine).toMatchObject({ status: "ok", ideal: true });
+    expect(byReading.totalAlkalinity).toMatchObject({ status: "ok", ideal: true });
+  });
+
+  it("separates 'in range' from 'ideal'", () => {
+    const { results } = assessReadings(plasterChlorine, { pH: 7.7 });
+    expect(results[0]).toMatchObject({ status: "ok", ideal: false });
+  });
+
+  it("works out the water balance when pH, alkalinity, calcium and temperature are in", () => {
+    const { results, balanceNote } = assessReadings(plasterChlorine, {
+      pH: 7.5,
+      totalAlkalinity: 90,
+      calciumHardness: 300,
+      temperatureF: 80,
+    });
+    const balance = results.find((r) => r.reading === "saturationIndex");
+    expect(balanceNote).toBeUndefined();
+    expect(balance?.status).toBe("ok");
+    expect(formatBalance(balance!.value)).toBe("−0.02");
+  });
+
+  it("explains instead of failing when the stabilizer reading contradicts the alkalinity", () => {
+    // 100 ppm stabilizer would account for more than the whole 20 ppm of alkalinity.
+    const { results, balanceNote } = assessReadings(plasterChlorine, {
+      pH: 7.5,
+      totalAlkalinity: 20,
+      calciumHardness: 300,
+      temperatureF: 80,
+      cyanuricAcid: 100,
+    });
+    expect(balanceNote).toContain("one of the two readings is likely wrong");
+    expect(results.map((r) => r.reading)).toEqual([
+      "pH",
+      "totalAlkalinity",
+      "calciumHardness",
+      "cyanuricAcid",
+    ]);
+  });
+
+  it("uses the stabilizer reading for the free chlorine target", () => {
+    // 80 ppm stabilizer: minimum 7.5% = 6 ppm, so 3 ppm is low.
+    const { results } = assessReadings(plasterChlorine, { freeChlorine: 3, cyanuricAcid: 80 });
+    expect(results.find((r) => r.reading === "freeChlorine")?.status).toBe("low");
+  });
+});
+
+describe("formatBalance", () => {
+  it.each([
+    [0.123, "+0.12"],
+    [-0.3, "−0.30"],
+    [0, "0.00"],
+  ])("%s is %s", (value, text) => expect(formatBalance(value)).toBe(text));
+});
+
+describe("saved tests in browser storage", () => {
+  const good = { testedAt: "2026-12-19T18:00:00.000Z", readings: { pH: 7.4 } };
+
+  it("reads saved tests back", () => {
+    expect(parseTests(JSON.stringify([good]))).toEqual([{ id: null, ...good }]);
+    expect(parseTests(null)).toEqual([]);
+  });
+
+  it.each([
+    ["not json", "{nope"],
+    ["not a list", JSON.stringify({ a: 1 })],
+  ])("treats %s as no tests", (_label, raw) => expect(parseTests(raw)).toEqual([]));
+
+  it("skips entries that don't fit and keeps the rest", () => {
+    const raw = JSON.stringify([
+      { testedAt: "yesterday-ish", readings: { pH: 7.4 } },
+      { testedAt: good.testedAt, readings: { pH: "high" } },
+      { testedAt: good.testedAt, readings: {} },
+      good,
+    ]);
+    expect(parseTests(raw)).toEqual([{ id: null, ...good }]);
+  });
+});
+
+describe("formatReading", () => {
+  it.each([
+    ["pH", 7, "7.0 pH"],
+    ["pH", 7.45, "7.45 pH"],
+    ["freeChlorine", 3, "3 ppm"],
+    ["temperatureF", 80, "80 °F"],
+  ] as const)("%s %s reads %s", (key, value, text) => expect(formatReading(key, value)).toBe(text));
+});

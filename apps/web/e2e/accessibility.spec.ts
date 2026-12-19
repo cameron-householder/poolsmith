@@ -1,4 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
+import { createPool } from "./helpers";
 import { expect, test, type Page } from "@playwright/test";
 
 // WCAG 2.0/2.1/2.2 A and AA rules. Every screen is scanned in each state it can be in,
@@ -51,6 +52,48 @@ for (const colorScheme of ["light", "dark"] as const) {
       await page.addInitScript(() => localStorage.setItem("poolsmith.pool.v1", "{not json"));
       await page.goto("/pool");
       await expect(page.getByRole("button", { name: "Start over" })).toBeVisible();
+      await expectNoViolations(page);
+    });
+  });
+}
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test.describe(`accessibility of logging a test, ${colorScheme} theme`, () => {
+    test.use({ colorScheme });
+
+    test("the form with readings and statuses showing, and the saved result", async ({ page }) => {
+      await createPool(page);
+      await page.getByRole("link", { name: "Log a test" }).click();
+      await expect(page.getByRole("heading", { level: 1, name: "Log a test" })).toBeVisible();
+      await expectNoViolations(page);
+
+      await page.getByLabel("pH", { exact: true }).fill("7.0");
+      await page.getByLabel("Free chlorine").fill("3");
+      await page.getByLabel("Alkalinity").fill("140");
+      await page.getByRole("button", { name: "More readings" }).click();
+      await page.getByLabel("Calcium").fill("300");
+      await page.getByLabel("Water temperature").fill("80");
+      await expect(page.getByTestId("balance-live")).toBeVisible();
+      await expectNoViolations(page);
+
+      await page.getByLabel("pH", { exact: true }).fill("12");
+      await page.getByLabel("pH", { exact: true }).blur();
+      await expect(page.getByText("pH should be between 6 and 9.")).toBeVisible();
+      await expectNoViolations(page);
+
+      await page.getByLabel("pH", { exact: true }).fill("7.0");
+      await page.getByRole("button", { name: "Save test" }).click();
+      await expect(page.getByRole("heading", { level: 1, name: "Test saved" })).toBeVisible();
+      await expectNoViolations(page);
+
+      await page.getByRole("link", { name: "Back to your pool" }).click();
+      await expect(page.getByRole("region", { name: "Latest test" })).toBeVisible();
+      await expectNoViolations(page);
+    });
+
+    test("no pool yet", async ({ page }) => {
+      await page.goto("/pool/test");
+      await expect(page.getByText("Set up your pool first")).toBeVisible();
       await expectNoViolations(page);
     });
   });

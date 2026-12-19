@@ -3,6 +3,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { emptyForm, validateForm, volumeOf } from "@/features/pool/model";
 import { poolToRow } from "@/features/pool/rows";
+import { rowToTest, testToRow } from "@/features/pool/test-rows";
 
 /*
  * The real-project check behind docs/decisions/0004-database-and-sign-in.md: two anonymous
@@ -85,6 +86,24 @@ describe("row-level security against the real project", () => {
   it("does not let another person add a test to it", async () => {
     const { error } = await bob.from("water_tests").insert({ pool_id: poolId, ph: 7.4 });
     expect(error).not.toBeNull();
+  });
+
+  it("saves a water test and reads it back for the owner only", async () => {
+    const readings = { pH: 7.4, freeChlorine: 3, totalAlkalinity: 90, temperatureF: 80 };
+    const saved = await alice.from("water_tests").insert(testToRow(poolId, readings)).select("id");
+    expect(saved.error).toBeNull();
+
+    const mine = await alice
+      .from("water_tests")
+      .select("*")
+      .eq("pool_id", poolId)
+      .order("tested_at", { ascending: false })
+      .limit(1);
+    expect(mine.error).toBeNull();
+    expect(rowToTest(mine.data![0]!)?.readings).toEqual(readings);
+
+    const theirs = await bob.from("water_tests").select("id").eq("pool_id", poolId);
+    expect(theirs.data).toEqual([]);
   });
 
   it("gives a visitor with no session nothing", async () => {
