@@ -10,6 +10,20 @@ import {
   type TestForm,
 } from "./readings";
 import { parseTests } from "./local-backend";
+import { emptyForm, validateForm } from "./model";
+import { makePlan } from "./plan";
+
+function poolFixture() {
+  const result = validateForm({
+    ...emptyForm,
+    name: "Pool",
+    lengthFt: "30",
+    widthFt: "15",
+    constantFt: "5",
+  });
+  if (!result.ok) throw new Error("fixture");
+  return result.pool;
+}
 
 const plasterChlorine = { surface: "plaster", sanitizer: "chlorine" } as const;
 const form = (change: Partial<TestForm>): TestForm => ({ ...emptyTestForm, ...change });
@@ -191,8 +205,20 @@ describe("saved tests in browser storage", () => {
   const good = { testedAt: "2026-12-19T18:00:00.000Z", readings: { pH: 7.4 } };
 
   it("reads saved tests back", () => {
-    expect(parseTests(JSON.stringify([good]))).toEqual([{ id: null, ...good }]);
+    expect(parseTests(JSON.stringify([good]))).toEqual([
+      { id: null, ...good, plan: null, engineVersion: null },
+    ]);
     expect(parseTests(null)).toEqual([]);
+  });
+
+  it("keeps a saved plan with its test, and drops a plan that no longer fits without losing the test", () => {
+    const plan = makePlan(poolFixture(), { pH: 7.8 }, "clear");
+    const kept = parseTests(JSON.stringify([{ ...good, plan, engineVersion: "0.2.1" }]));
+    expect(kept[0]).toMatchObject({ plan, engineVersion: "0.2.1" });
+
+    const dropped = parseTests(JSON.stringify([{ ...good, plan: { steps: "nonsense" } }]));
+    expect(dropped).toHaveLength(1);
+    expect(dropped[0]!.plan).toBeNull();
   });
 
   it.each([
@@ -207,7 +233,7 @@ describe("saved tests in browser storage", () => {
       { testedAt: good.testedAt, readings: {} },
       good,
     ]);
-    expect(parseTests(raw)).toEqual([{ id: null, ...good }]);
+    expect(parseTests(raw)).toEqual([{ id: null, ...good, plan: null, engineVersion: null }]);
   });
 });
 

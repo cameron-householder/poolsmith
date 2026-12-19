@@ -3,6 +3,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { emptyForm, validateForm, volumeOf } from "@/features/pool/model";
 import { poolToRow } from "@/features/pool/rows";
+import { ENGINE_VERSION, makePlan } from "@/features/pool/plan";
 import { rowToTest, testToRow } from "@/features/pool/test-rows";
 
 /*
@@ -104,6 +105,36 @@ describe("row-level security against the real project", () => {
 
     const theirs = await bob.from("water_tests").select("id").eq("pool_id", poolId);
     expect(theirs.data).toEqual([]);
+  });
+
+  it("saves a plan with its engine version and reads it back unchanged", async () => {
+    const readings = {
+      pH: 7.8,
+      freeChlorine: 1.5,
+      totalAlkalinity: 90,
+      calciumHardness: 300,
+      cyanuricAcid: 40,
+      temperatureF: 82,
+    };
+    const plan = makePlan(result.pool, readings, "clear");
+    const saved = await alice
+      .from("water_tests")
+      .insert(testToRow(poolId, readings, plan))
+      .select("*")
+      .single();
+    expect(saved.error).toBeNull();
+    const back = rowToTest(saved.data!);
+    expect(back?.plan).toEqual(plan);
+    expect(back?.engineVersion).toBe(ENGINE_VERSION);
+  });
+
+  it("refuses a plan that comes without its engine version", async () => {
+    const row = {
+      ...testToRow(poolId, { pH: 7.4 }, makePlan(result.pool, { pH: 7.4 }, "clear")),
+      engine_version: null,
+    };
+    const { error } = await alice.from("water_tests").insert(row);
+    expect(error).not.toBeNull();
   });
 
   it("gives a visitor with no session nothing", async () => {

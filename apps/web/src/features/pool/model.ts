@@ -118,6 +118,8 @@ const MIN_SIZE_FT = 1;
 const MAX_DEPTH_FT = 20;
 const MIN_DEPTH_FT = 0.5;
 export const MAX_NAME_LENGTH = 40;
+/** The most water the treatment planner and the database accept (packages/chem, supabase/migrations). */
+export const MAX_GALLONS = 1_000_000;
 
 const NUMBER = /^(\d+\.?\d*|\.\d+)$/;
 
@@ -190,6 +192,14 @@ export function validateForm(form: PoolForm): FormResult {
       errors.deepFt = "The deep end can't be shallower than the shallow end.";
     }
     depth = { shallowFt, deepFt };
+  }
+
+  if (Object.keys(errors).length === 0 && outline) {
+    // Individually fine, but together too big for the planner and the database to accept.
+    if (poolVolumeGallons(outline, depth) > MAX_GALLONS) {
+      errors[SHAPE_FIELDS[form.shape][0]!] =
+        "That works out to more than 1,000,000 gallons. Check the size and depth.";
+    }
   }
 
   if (Object.keys(errors).length > 0 || !outline) return { ok: false, errors };

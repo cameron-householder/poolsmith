@@ -11,3 +11,40 @@ export async function createPool(page: Page, sanitizer: "chlorine" | "salt" = "c
   await page.getByRole("button", { name: "Save pool" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Backyard pool" })).toBeVisible();
 }
+
+export interface TestInput {
+  pH?: string;
+  freeChlorine?: string;
+  alkalinity?: string;
+  stabilizer?: string;
+  calcium?: string;
+  temperature?: string;
+  water?: "Clear" | "Cloudy" | "Green";
+}
+
+/** From the pool page: logs a test, saves it, and lands on the "Test saved" screen. */
+export async function logTest(page: Page, input: TestInput) {
+  await page.getByRole("link", { name: "Log a test" }).click();
+  if (input.pH) await page.getByLabel("pH", { exact: true }).fill(input.pH);
+  if (input.freeChlorine) await page.getByLabel("Free chlorine").fill(input.freeChlorine);
+  if (input.alkalinity) await page.getByLabel("Alkalinity").fill(input.alkalinity);
+  if (input.stabilizer || input.calcium || input.temperature) {
+    await page.getByRole("button", { name: "More readings" }).click();
+    if (input.stabilizer) await page.getByLabel("Stabilizer").fill(input.stabilizer);
+    if (input.calcium) await page.getByLabel("Calcium").fill(input.calcium);
+    if (input.temperature) await page.getByLabel("Water temperature").fill(input.temperature);
+  }
+  if (input.water) await page.getByRole("radio", { name: new RegExp(input.water) }).check();
+  await page.getByRole("button", { name: "Save test" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Test saved" })).toBeVisible();
+}
+
+/** The routine case: pH high, free chlorine under the minimum for 40 ppm of stabilizer. */
+export const ROUTINE: TestInput = {
+  pH: "7.8",
+  freeChlorine: "1.5",
+  alkalinity: "90",
+  stabilizer: "40",
+  calcium: "300",
+  temperature: "82",
+};

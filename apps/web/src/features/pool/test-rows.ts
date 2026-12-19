@@ -1,3 +1,4 @@
+import { ENGINE_VERSION, parsePlan, type StoredPlan } from "./plan";
 import { cleanReadings, savedTestSchema, type Readings, type SavedTest } from "./readings";
 
 /** A row of `public.water_tests` as the app sends it (supabase/migrations). */
@@ -10,9 +11,11 @@ export interface TestRow {
   cyanuric_acid: number | null;
   salt: number | null;
   temperature_f: number | null;
+  plan: StoredPlan | null;
+  engine_version: string | null;
 }
 
-export function testToRow(poolId: string, readings: Readings): TestRow {
+export function testToRow(poolId: string, readings: Readings, plan?: StoredPlan): TestRow {
   return {
     pool_id: poolId,
     free_chlorine: readings.freeChlorine ?? null,
@@ -22,6 +25,9 @@ export function testToRow(poolId: string, readings: Readings): TestRow {
     cyanuric_acid: readings.cyanuricAcid ?? null,
     salt: readings.salt ?? null,
     temperature_f: readings.temperatureF ?? null,
+    // The table requires a plan to come with the engine version that made it.
+    plan: plan ?? null,
+    engine_version: plan ? ENGINE_VERSION : null,
   };
 }
 
@@ -47,5 +53,11 @@ export function rowToTest(input: object): SavedTest | null {
   if (!parsed.success) return null;
   const readings = cleanReadings(parsed.data.readings);
   if (Object.keys(readings).length === 0) return null;
-  return { id: String(row.id ?? ""), testedAt: parsed.data.testedAt, readings };
+  return {
+    id: String(row.id ?? ""),
+    testedAt: parsed.data.testedAt,
+    readings,
+    plan: parsePlan(row.plan),
+    engineVersion: typeof row.engine_version === "string" ? row.engine_version : null,
+  };
 }

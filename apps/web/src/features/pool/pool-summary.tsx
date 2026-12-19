@@ -101,10 +101,15 @@ export function PoolSummary({
         ) : (
           <p className="text-muted mt-1">No tests yet. Log one to see where your water stands.</p>
         )}
-        <div className="pt-4">
+        <div className="flex flex-wrap items-center gap-3 pt-4">
           <Button asChild>
             <Link href="/pool/test">Log a test</Link>
           </Button>
+          {latestTest && (
+            <Button variant="secondary" asChild>
+              <Link href="/pool/plan">See your plan</Link>
+            </Button>
+          )}
         </div>
       </section>
 

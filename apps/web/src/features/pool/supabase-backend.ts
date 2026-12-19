@@ -78,12 +78,12 @@ export const supabaseBackend: PoolBackend = {
     }
   },
 
-  async saveTest(poolId, readings) {
+  async saveTest(poolId, readings, plan) {
     if (!poolId) return { ok: false, message: SAVE_TEST_FAILED };
     try {
       const { data, error } = await db()
         .from("water_tests")
-        .insert(testToRow(poolId, readings))
+        .insert(testToRow(poolId, readings, plan))
         .select("id");
       return error || !data?.length ? { ok: false, message: SAVE_TEST_FAILED } : { ok: true };
     } catch {

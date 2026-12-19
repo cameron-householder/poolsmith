@@ -41,9 +41,12 @@ export function LogTestScreen() {
       <div>
         <PageHeader title="Test saved" subtitle={`Where the water in ${state.pool.name} stands.`} />
         <ReadingResults profile={state.pool} readings={saved} showMessages />
-        <div className="pt-6">
-          <Button asChild>
+        <div className="flex items-center justify-between gap-3 pt-6">
+          <Button variant="text" asChild>
             <Link href="/pool">Back to your pool</Link>
+          </Button>
+          <Button asChild>
+            <Link href="/pool/plan">See your plan</Link>
           </Button>
         </div>
       </div>

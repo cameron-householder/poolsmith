@@ -1,5 +1,6 @@
 import type { PoolBackend, PoolState, SaveResult } from "./backend";
 import type { PoolRecord } from "./model";
+import { makePlan, type Condition } from "./plan";
 import type { Readings } from "./readings";
 import { localBackend } from "./local-backend";
 import { supabaseBackend } from "./supabase-backend";
@@ -50,11 +51,13 @@ export async function savePool(pool: PoolRecord): Promise<SaveResult> {
   return result;
 }
 
-/** Saves a water test for the loaded pool, then shows it as the latest. */
-export async function saveTest(readings: Readings): Promise<SaveResult> {
+/** Saves a water test and its plan for the loaded pool, then shows it as the latest. */
+export async function saveTest(readings: Readings, condition: Condition): Promise<SaveResult> {
   if (state.status !== "ready")
     return { ok: false, message: "Set up your pool before logging a test." };
-  const result = await backend.saveTest(state.id, readings);
+  // The plan is made here, from the same readings and pool, and saved exactly as it will be shown.
+  const plan = makePlan(state.pool, readings, condition);
+  const result = await backend.saveTest(state.id, readings, plan);
   if (result.ok) await refresh();
   return result;
 }

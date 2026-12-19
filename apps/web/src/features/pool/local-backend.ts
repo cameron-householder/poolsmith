@@ -1,5 +1,6 @@
 import type { Loaded, PoolBackend } from "./backend";
 import { poolRecordSchema } from "./model";
+import { ENGINE_VERSION, parsePlan, type StoredPlan } from "./plan";
 import { cleanReadings, savedTestSchema, type Readings, type SavedTest } from "./readings";
 
 /**
@@ -41,12 +42,31 @@ export function parseTests(raw: string | null): SavedTest[] {
       if (!parsed.success) return [];
       const readings = cleanReadings(parsed.data.readings);
       return Object.keys(readings).length > 0
-        ? [{ id: null, testedAt: parsed.data.testedAt, readings }]
+        ? [
+            {
+              id: null,
+              testedAt: parsed.data.testedAt,
+              readings,
+              // A plan that no longer fits is dropped, not the test it belongs to.
+              plan: parsePlan((entry as { plan?: unknown }).plan),
+              engineVersion:
+                typeof (entry as { engineVersion?: unknown }).engineVersion === "string"
+                  ? (entry as { engineVersion: string }).engineVersion
+                  : null,
+            },
+          ]
         : [];
     });
   } catch {
     return [];
   }
+}
+
+interface StoredEntry {
+  testedAt: string;
+  readings: Readings;
+  plan?: StoredPlan;
+  engineVersion?: string;
 }
 
 function readTests(): SavedTest[] {
@@ -76,10 +96,22 @@ export const localBackend: PoolBackend = {
       };
     }
   },
-  async saveTest(_poolId, readings: Readings) {
+  async saveTest(_poolId, readings: Readings, plan: StoredPlan) {
     try {
-      const tests = readTests().map(({ testedAt, readings }) => ({ testedAt, readings }));
-      tests.push({ testedAt: new Date().toISOString(), readings });
+      const tests: StoredEntry[] = readTests().map(
+        ({ testedAt, readings, plan, engineVersion }) => ({
+          testedAt,
+          readings,
+          ...(plan && { plan }),
+          ...(engineVersion && { engineVersion }),
+        }),
+      );
+      tests.push({
+        testedAt: new Date().toISOString(),
+        readings,
+        plan,
+        engineVersion: ENGINE_VERSION,
+      });
       window.localStorage.setItem(TESTS_KEY, JSON.stringify(tests));
       return { ok: true };
     } catch {

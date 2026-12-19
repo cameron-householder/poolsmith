@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { emptyForm, validateForm } from "./model";
+import { ENGINE_VERSION, makePlan } from "./plan";
 import type { Readings } from "./readings";
 import { rowToTest, testToRow } from "./test-rows";
 
@@ -24,6 +26,8 @@ describe("test rows", () => {
       cyanuric_acid: 40,
       salt: 3200,
       temperature_f: 82,
+      plan: null,
+      engine_version: null,
     });
     expect(testToRow(POOL, { pH: 7.4 })).toMatchObject({
       ph: 7.4,
@@ -38,7 +42,31 @@ describe("test rows", () => {
       id: "t1",
       testedAt: "2026-12-19T18:00:00.000Z",
       readings: all,
+      plan: null,
+      engineVersion: null,
     });
+  });
+
+  it("stores the plan with the engine version that made it, and reads both back", () => {
+    const pool = validateForm({
+      ...emptyForm,
+      name: "P",
+      lengthFt: "30",
+      widthFt: "15",
+      constantFt: "5",
+    });
+    if (!pool.ok) throw new Error("fixture");
+    const plan = makePlan(pool.pool, all, "clear");
+    const row = testToRow(POOL, all, plan);
+    // The table refuses a plan without its engine version, so they always travel together.
+    expect(row.engine_version).toBe(ENGINE_VERSION);
+    const back = rowToTest({
+      ...JSON.parse(JSON.stringify(row)),
+      id: "t1",
+      tested_at: "2026-12-19T18:00:00Z",
+    });
+    expect(back?.plan).toEqual(plan);
+    expect(back?.engineVersion).toBe(ENGINE_VERSION);
   });
 
   it("reads numbers that arrive as text", () => {

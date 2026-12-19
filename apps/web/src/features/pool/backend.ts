@@ -1,4 +1,5 @@
 import type { PoolRecord } from "./model";
+import type { StoredPlan } from "./plan";
 import type { Readings, SavedTest } from "./readings";
 
 /** What the pool screen knows about the saved pool. */
@@ -23,7 +24,7 @@ export interface PoolBackend {
   load(): Promise<Loaded>;
   save(pool: PoolRecord, id: string | null): Promise<SaveResult>;
   /** Saves a water test for the pool (`poolId` is null when the pool lives only in this browser). */
-  saveTest(poolId: string | null, readings: Readings): Promise<SaveResult>;
+  saveTest(poolId: string | null, readings: Readings, plan: StoredPlan): Promise<SaveResult>;
   /** Clears damaged saved data. */
   reset(): Promise<void>;
   /** Calls back when the saved pool may have changed elsewhere (another tab). */

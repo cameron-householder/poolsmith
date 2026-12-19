@@ -189,3 +189,29 @@ describe("ZIP code", () => {
     expect(parseStored(JSON.stringify(result.pool))).toMatchObject({ status: "ready" });
   });
 });
+
+describe("very large pools", () => {
+  // 200 × 100 ft × 10 ft = 200,000 ft³ × 7.48052 = 1,496,104 gal. The treatment planner and the
+  // database both stop at 1,000,000 gallons, so the form must too.
+  it("refuses a pool over a million gallons, on its first size field", () => {
+    const result = validateForm({
+      ...rectangle,
+      lengthFt: "200",
+      widthFt: "100",
+      constantFt: "10",
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors.lengthFt).toBe(
+        "That works out to more than 1,000,000 gallons. Check the size and depth.",
+      );
+    }
+  });
+
+  it("accepts one just under it", () => {
+    // 200 × 60 × 10 = 120,000 ft³ × 7.48052 = 897,662 gal.
+    expect(
+      validateForm({ ...rectangle, lengthFt: "200", widthFt: "60", constantFt: "10" }).ok,
+    ).toBe(true);
+  });
+});

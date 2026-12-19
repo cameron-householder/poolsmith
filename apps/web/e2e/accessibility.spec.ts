@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { createPool } from "./helpers";
+import { ROUTINE, createPool, logTest } from "./helpers";
 import { expect, test, type Page } from "@playwright/test";
 
 // WCAG 2.0/2.1/2.2 A and AA rules. Every screen is scanned in each state it can be in,
@@ -94,6 +94,34 @@ for (const colorScheme of ["light", "dark"] as const) {
     test("no pool yet", async ({ page }) => {
       await page.goto("/pool/test");
       await expect(page.getByText("Set up your pool first")).toBeVisible();
+      await expectNoViolations(page);
+    });
+  });
+}
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test.describe(`accessibility of the plan, ${colorScheme} theme`, () => {
+    test.use({ colorScheme });
+
+    test("a plan with steps, and a plan that stops", async ({ page }) => {
+      await createPool(page);
+      await logTest(page, ROUTINE);
+      await page.getByRole("link", { name: "See your plan" }).click();
+      await expect(page.getByRole("heading", { level: 1, name: "Your plan" })).toBeVisible();
+      await expect(page.getByTestId("step-amount").first()).toBeVisible();
+      await expectNoViolations(page);
+
+      await page.getByRole("link", { name: "Done" }).click();
+      await logTest(page, { ...ROUTINE, freeChlorine: "25", pH: "7.5" });
+      await page.getByRole("link", { name: "See your plan" }).click();
+      await expect(page.getByRole("alert").filter({ hasText: "Don't swim yet" })).toBeVisible();
+      await expectNoViolations(page);
+    });
+
+    test("no plan yet", async ({ page }) => {
+      await createPool(page);
+      await page.goto("/pool/plan");
+      await expect(page.getByText("No plan yet")).toBeVisible();
       await expectNoViolations(page);
     });
   });

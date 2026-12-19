@@ -43,9 +43,14 @@ their own gallons today, so a wrong figure can mislead only themselves, and the 
 bought nothing yet. The rule moves to the point where someone else depends on it: **Phase 2's
 request action recomputes gallons from the outline before it emails a company.**
 
-**5. A test stores its plan and the engine version.** The plan is saved as it was shown, so
-history never changes under the person when the engine improves, and a check ties every plan to
-the version that made it. The server recomputes the plan on save (`0002-stack.md`).
+**5. A test stores its plan and the engine version.** The plan is saved as it was shown, so history never
+changes under the person when the engine improves, and a check ties every plan to the version that made
+it. What is stored is `{ assumptions, plan }`: the plan the engine returned, plus what it was worked out
+from (the water's look, the products, the gallons), so the screen can say "using Liquid chlorine 12.5%"
+even years later. **Amended Dec 19:** like gallons (decision 4), the plan is made in the browser and not
+recomputed on a server on save. Only its owner reads it today, so a wrong plan could only mislead the
+person who made it. The recompute moves to where someone else depends on a plan: Phase 2's request
+action, and Phase 4's company view of a customer's pool.
 
 **6. Not in this migration, on purpose:** the treatments table (what was actually added) waits for
 the plan screen, which decides what "added" records; `linked_company_id` waits for Phase 4;

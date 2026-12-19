@@ -5,6 +5,7 @@ import {
   type WaterReadings,
 } from "@poolsmith/chem";
 import { z } from "zod";
+import type { StoredPlan } from "./plan";
 
 /** The readings a homeowner types from a test kit. Any may be left out. */
 export type ReadingKey =
@@ -23,6 +24,10 @@ export interface SavedTest {
   /** ISO 8601, UTC. */
   testedAt: string;
   readings: Readings;
+  /** The plan shown for this test, as it was shown. Null for tests saved before plans existed. */
+  plan: StoredPlan | null;
+  /** The engine version that made the plan. */
+  engineVersion: string | null;
 }
 
 export interface ReadingSpec {

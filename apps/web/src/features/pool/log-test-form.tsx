@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { ChoiceGroup } from "@/components/ui/choice-group";
 import { Field } from "@/components/ui/field";
 import { FormActions } from "@/components/ui/form-actions";
 import { PageHeader } from "@/components/ui/page-header";
@@ -21,6 +22,7 @@ import {
   type Readings,
   type TestForm,
 } from "./readings";
+import { CONDITIONS, type Condition } from "./plan";
 import { saveTest } from "./store";
 import { ReadingChip } from "./reading-results";
 
@@ -38,6 +40,7 @@ export function LogTestForm({
   const [touched, setTouched] = useState<Set<ReadingKey>>(new Set());
   const [submitted, setSubmitted] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [condition, setCondition] = useState<Condition>("clear");
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -63,7 +66,7 @@ export function LogTestForm({
     }
     if (saving) return;
     setSaving(true);
-    const saved = await saveTest(result.readings);
+    const saved = await saveTest(result.readings, condition);
     if (saved.ok) {
       onSaved(result.readings);
     } else {
@@ -124,6 +127,14 @@ export function LogTestForm({
           {specs.filter((s) => s.more).map((s) => field(s.key))}
         </div>
       </div>
+
+      <ChoiceGroup
+        legend="How does the water look?"
+        name="condition"
+        value={condition}
+        onChange={setCondition}
+        options={CONDITIONS}
+      />
 
       <section aria-labelledby="balance-title" className="border-border border-t pt-4">
         <h2 id="balance-title" className="font-medium">

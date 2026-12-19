@@ -6,7 +6,7 @@ breaks that into milestones with a clear "done when" for each. Update it as
 milestones land: tick the box, add the commit, move anything that slipped.
 
 **Window:** planned Dec 15, 2026 – Jan 10, 2027, at about 10 hours a week.
-**Status:** all milestones done Dec 15, 2026. The engine is at `0.2.0` and ready for the app; one outside check (Pool Math) is still open.
+**Status:** all milestones done Dec 15, 2026. The engine is at `0.2.1` and ready for the app; one outside check (Pool Math) is still open.
 **Finish line:** the app can take a pool profile and one water test, and get
 back an ordered, safe, measurable list of what to add.
 
