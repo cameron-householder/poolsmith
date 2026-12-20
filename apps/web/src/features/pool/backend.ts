@@ -7,9 +7,19 @@ export type PoolState =
   | { status: "loading" }
   | { status: "empty" }
   /** `id` is the database id; null when the pool lives only in this browser. */
-  | { status: "ready"; pool: PoolRecord; id: string | null; latestTest: SavedTest | null }
+  | {
+      status: "ready";
+      pool: PoolRecord;
+      id: string | null;
+      latestTest: SavedTest | null;
+      /** Every saved test, newest first (capped at MAX_HISTORY). `latestTest` is the first. */
+      tests: SavedTest[];
+    }
   /** `recovery`: "retry" when loading again may work, "reset" when the saved data is damaged. */
   | { status: "error"; recovery: "retry" | "reset" };
+
+/** The most tests kept on screen. A test every day for a season is well under this. */
+export const MAX_HISTORY = 500;
 
 export type Loaded = Exclude<PoolState, { status: "loading" }>;
 

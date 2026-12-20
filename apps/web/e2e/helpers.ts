@@ -48,3 +48,16 @@ export const ROUTINE: TestInput = {
   calcium: "300",
   temperature: "82",
 };
+
+/** Puts `count` saved tests in this browser, one a day ending today, pH rising 0.05 a day. */
+export async function seedTests(page: Page, count: number) {
+  await page.evaluate((n) => {
+    const day = 86_400_000;
+    const tests = Array.from({ length: n }, (_, i) => ({
+      testedAt: new Date(Date.now() - (n - 1 - i) * day).toISOString(),
+      readings: { pH: Math.round((7.2 + i * 0.05) * 100) / 100, freeChlorine: 3 },
+    }));
+    window.localStorage.setItem("poolsmith.tests.v1", JSON.stringify(tests));
+  }, count);
+  await page.reload();
+}

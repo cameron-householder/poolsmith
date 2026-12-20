@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { ROUTINE, createPool, logTest } from "./helpers";
+import { ROUTINE, createPool, logTest, seedTests } from "./helpers";
 import { expect, test, type Page } from "@playwright/test";
 
 // WCAG 2.0/2.1/2.2 A and AA rules. Every screen is scanned in each state it can be in,
@@ -122,6 +122,30 @@ for (const colorScheme of ["light", "dark"] as const) {
       await createPool(page);
       await page.goto("/pool/plan");
       await expect(page.getByText("No plan yet")).toBeVisible();
+      await expectNoViolations(page);
+    });
+  });
+}
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test.describe(`accessibility of history, ${colorScheme} theme`, () => {
+    test.use({ colorScheme });
+
+    test("the chart with its list, and each empty state", async ({ page }) => {
+      await page.goto("/pool/history");
+      await expect(page.getByText("No history yet")).toBeVisible();
+      await expectNoViolations(page);
+
+      await createPool(page);
+      await page.goto("/pool/history");
+      await expect(page.getByText("No tests yet")).toBeVisible();
+      await expectNoViolations(page);
+
+      await seedTests(page, 12);
+      await page.goto("/pool/history");
+      await expect(page.getByTestId("history-chart")).toBeVisible();
+      await expectNoViolations(page);
+      await page.getByRole("button", { name: "Show 2 more" }).click();
       await expectNoViolations(page);
     });
   });

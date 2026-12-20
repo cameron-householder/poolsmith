@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { PoolBackend } from "./backend";
+import { MAX_HISTORY, type PoolBackend } from "./backend";
 import { volumeOf } from "./model";
 import { poolToRow, rowToPool } from "./rows";
 import { rowToTest, testToRow } from "./test-rows";
@@ -49,11 +49,11 @@ export const supabaseBackend: PoolBackend = {
         .select("*")
         .eq("pool_id", id)
         .order("tested_at", { ascending: false })
-        .limit(1);
+        .limit(MAX_HISTORY);
       if (tests.error) return { status: "error", recovery: "retry" };
-      const latest = tests.data[0] as Record<string, unknown> | undefined;
-      const latestTest = latest ? rowToTest(latest) : null;
-      return { status: "ready", pool, id, latestTest };
+      // A row that no longer fits is left out, not fatal: the rest of the history still shows.
+      const list = (tests.data as Record<string, unknown>[]).flatMap((row) => rowToTest(row) ?? []);
+      return { status: "ready", pool, id, latestTest: list[0] ?? null, tests: list };
     } catch {
       return { status: "error", recovery: "retry" };
     }

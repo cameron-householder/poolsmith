@@ -1,4 +1,4 @@
-import type { Loaded, PoolBackend } from "./backend";
+import { MAX_HISTORY, type Loaded, type PoolBackend } from "./backend";
 import { poolRecordSchema } from "./model";
 import { ENGINE_VERSION, parsePlan, type StoredPlan } from "./plan";
 import { cleanReadings, savedTestSchema, type Readings, type SavedTest } from "./readings";
@@ -15,7 +15,7 @@ export function parseStored(raw: string | null): Loaded {
   try {
     const parsed = poolRecordSchema.safeParse(JSON.parse(raw));
     return parsed.success
-      ? { status: "ready", pool: parsed.data, id: null, latestTest: null }
+      ? { status: "ready", pool: parsed.data, id: null, latestTest: null, tests: [] }
       : { status: "error", recovery: "reset" };
   } catch {
     return { status: "error", recovery: "reset" };
@@ -81,8 +81,10 @@ export const localBackend: PoolBackend = {
   async load() {
     const loaded = parseStored(readRaw());
     if (loaded.status !== "ready") return loaded;
-    const latestTest = readTests().sort((a, b) => b.testedAt.localeCompare(a.testedAt))[0] ?? null;
-    return { ...loaded, latestTest };
+    const tests = readTests()
+      .sort((a, b) => b.testedAt.localeCompare(a.testedAt))
+      .slice(0, MAX_HISTORY);
+    return { ...loaded, latestTest: tests[0] ?? null, tests };
   },
   async save(pool) {
     try {

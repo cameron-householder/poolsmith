@@ -110,6 +110,11 @@ export function PoolSummary({
               <Link href="/pool/plan">See your plan</Link>
             </Button>
           )}
+          {latestTest && (
+            <Button variant="text" asChild>
+              <Link href="/pool/history">History</Link>
+            </Button>
+          )}
         </div>
       </section>
 
