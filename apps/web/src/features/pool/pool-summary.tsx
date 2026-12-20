@@ -1,9 +1,10 @@
 import { format } from "date-fns";
 import Link from "next/link";
 import { Pencil } from "lucide-react";
-import { targetsFor, type Range, type Reading } from "@poolsmith/chem";
+import { targetsFor, type Reading } from "@poolsmith/chem";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
+import { idealText } from "./ideal-text";
 import { ReadingResults } from "./reading-results";
 import type { SavedTest } from "./readings";
 import {
@@ -43,15 +44,6 @@ const READINGS: { key: Reading; label: string; why: string }[] = [
     why: "Whether the water will etch or scale. Near zero is balanced.",
   },
 ];
-
-function idealText(range: Range): string {
-  const n = (v: number) => v.toLocaleString("en-US", { maximumFractionDigits: 2 });
-  const span =
-    range.idealMin < 0
-      ? `${n(range.idealMin).replace("-", "−")} to ${n(range.idealMax)}`
-      : `${n(range.idealMin)}–${n(range.idealMax)}`;
-  return range.unit === "ppm" ? `${span} ppm` : range.unit === "pH" ? `${span} pH` : span;
-}
 
 export function PoolSummary({
   pool,

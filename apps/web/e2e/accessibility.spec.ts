@@ -150,3 +150,23 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
   });
 }
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test.describe(`accessibility of the guides, ${colorScheme} theme`, () => {
+    test.use({ colorScheme });
+
+    test("the index and every guide, with a box ticked", async ({ page }) => {
+      await page.goto("/guides");
+      await expect(page.getByRole("heading", { level: 1, name: "Season guides" })).toBeVisible();
+      await expectNoViolations(page);
+      for (const slug of ["opening", "summer", "closing"]) {
+        await page.goto(`/guides/${slug}`);
+        await expect(page.getByTestId("guide-progress")).toBeVisible();
+        await expectNoViolations(page);
+        await page.getByRole("checkbox").first().check();
+        await expect(page.getByRole("button", { name: "Start again" })).toBeVisible();
+        await expectNoViolations(page);
+      }
+    });
+  });
+}

@@ -19,9 +19,14 @@ export default function Home() {
           {ph.idealMin}–{ph.idealMax}
         </p>
       </section>
-      <Button asChild>
-        <Link href="/pool">Set up your pool</Link>
-      </Button>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button asChild>
+          <Link href="/pool">Set up your pool</Link>
+        </Button>
+        <Button variant="secondary" asChild>
+          <Link href="/guides">Season guides</Link>
+        </Button>
+      </div>
     </main>
   );
 }
