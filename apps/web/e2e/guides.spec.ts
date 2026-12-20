@@ -95,3 +95,12 @@ test.describe("season guides", () => {
     await context.close();
   });
 });
+
+test("every page carries the security headers", async ({ request }) => {
+  for (const path of ["/", "/pool", "/guides/opening"]) {
+    const headers = (await request.get(path)).headers();
+    expect(headers["x-content-type-options"], path).toBe("nosniff");
+    expect(headers["x-frame-options"], path).toBe("DENY");
+    expect(headers["referrer-policy"], path).toBe("strict-origin-when-cross-origin");
+  }
+});

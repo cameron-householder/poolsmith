@@ -32,3 +32,5 @@ npm run build
 ```
 
 CI runs the same commands on Node 22 and 24 for every push and pull request.
+
+Deploying, and the two keys the host needs: [docs/DEPLOY.md](docs/DEPLOY.md).
