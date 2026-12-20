@@ -9,7 +9,7 @@ import { cn } from "@/lib/cn";
  * Screens pick a variant; they never pass classes.
  */
 const button = cva(
-  "relative inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60",
+  "relative inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md px-4 font-semibold whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60",
   {
     variants: {
       variant: {

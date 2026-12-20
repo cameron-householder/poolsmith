@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { createPool } from "./helpers";
 
 // Hand calculation behind the numbers below:
 //   30 ft × 15 ft × 5 ft = 2,250 ft³;  2,250 × 7.48052 gal/ft³ = 16,831 gal → "16,800 gallons".
@@ -54,6 +55,14 @@ test.describe("pool profile", () => {
     await page.reload();
     await expect(page.getByRole("heading", { level: 1, name: "Backyard pool" })).toBeVisible();
     await expect(page.getByTestId("volume")).toHaveText("16,800 gallons");
+  });
+
+  test("buttons and button-links show the pointing hand", async ({ page }) => {
+    await page.goto("/pool");
+    await expect(page.getByRole("button", { name: "Save pool" })).toHaveCSS("cursor", "pointer");
+    await createPool(page);
+    await expect(page.getByRole("button", { name: "Edit" })).toHaveCSS("cursor", "pointer");
+    await expect(page.getByRole("link", { name: "Log a test" })).toHaveCSS("cursor", "pointer");
   });
 
   test("editing a pool changes its volume and its targets", async ({ page }) => {
