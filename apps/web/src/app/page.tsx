@@ -1,7 +1,6 @@
-import Link from "next/link";
 import { targetsFor } from "@poolsmith/chem";
-import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
+import { HomeActions } from "@/features/pool/home-actions";
 
 // Placeholder home page. It calls the engine so the wiring is proven end to end.
 export default function Home() {
@@ -19,14 +18,7 @@ export default function Home() {
           {ph.idealMin}–{ph.idealMax}
         </p>
       </section>
-      <div className="flex flex-wrap items-center gap-3">
-        <Button asChild>
-          <Link href="/pool">Set up your pool</Link>
-        </Button>
-        <Button variant="secondary" asChild>
-          <Link href="/guides">Season guides</Link>
-        </Button>
-      </div>
+      <HomeActions />
     </main>
   );
 }

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@/components/ui/page-header";
-import { Button } from "@/components/ui/button";
 import { GUIDES } from "@/features/guides/content";
 
 export const metadata: Metadata = {
@@ -16,11 +15,6 @@ export default function GuidesPage() {
       <PageHeader
         title="Season guides"
         subtitle="What to do, and when, through the Oklahoma pool year."
-        actions={
-          <Button variant="secondary" asChild>
-            <Link href="/">Home</Link>
-          </Button>
-        }
       />
       <ul className="border-border border-t">
         {GUIDES.map((guide) => (

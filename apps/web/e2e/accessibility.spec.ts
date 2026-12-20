@@ -170,3 +170,19 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
   });
 }
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test.describe(`accessibility of the home page, ${colorScheme} theme`, () => {
+    test.use({ colorScheme });
+
+    test("for a new visitor and for someone with a pool", async ({ page }) => {
+      await page.goto("/");
+      await expect(page.getByRole("link", { name: "Set up your pool" })).toBeVisible();
+      await expectNoViolations(page);
+      await createPool(page);
+      await page.goto("/");
+      await expect(page.getByRole("link", { name: "Log a test" })).toBeVisible();
+      await expectNoViolations(page);
+    });
+  });
+}

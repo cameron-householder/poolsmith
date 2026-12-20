@@ -39,6 +39,7 @@ The look (palette, type, brand) is decided separately and recorded in `docs/deci
 - Header actions stay on the same row as the title at every width; they never stack under it.
 - Below the header: an optional filter or search row, then the content.
 - Never nest a card inside a card. Use a divider or a section heading instead.
+- **One header on every page** (the site header component): the name, which goes home, and the places to go. Each place has an icon and a word, the current one is marked, and every link is at least 44 px tall. A new place is added to that component, never to a single page. A left-hand menu can replace it on a desktop once there are more places than fit.
 
 ## 5. Buttons
 
